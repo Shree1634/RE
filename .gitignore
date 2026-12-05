@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build & Vite
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & OS
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Testing & coverage
+coverage/
+.vitest/
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
