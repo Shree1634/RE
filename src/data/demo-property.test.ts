@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_BUILDING } from './demo-property.ts';
+import { isHotspotWithinViewBox } from '../components/hotspots/hotspot-geometry.ts';
 import type { ImageAsset } from '../types/property.ts';
 
 const PUBLIC_ASSETS = import.meta.glob('/public/assets/**/*', {
@@ -35,7 +36,7 @@ describe('demo-property data integrity', () => {
     }
   });
 
-  it('maintains unique floor, apartment, and room IDs even with shared templates', () => {
+  it('maintains unique IDs and valid sample hotspot bounds within each parent image viewBox', () => {
     const floorIds = new Set<string>();
     const apartmentIds = new Set<string>();
     const roomIds = new Set<string>();
@@ -49,12 +50,24 @@ describe('demo-property data integrity', () => {
         expect(apartmentIds.has(apartment.id)).toBe(false);
         apartmentIds.add(apartment.id);
         expect(apartment.hotspot.isSampleGeometry).toBe(true);
+        expect(
+          isHotspotWithinViewBox(
+            apartment.hotspot.points,
+            floor.overviewAsset.svgViewBox,
+          ),
+        ).toBe(true);
         assertValidImageAsset(apartment.isometricAsset);
 
         for (const room of apartment.rooms) {
           expect(roomIds.has(room.id)).toBe(false);
           roomIds.add(room.id);
           expect(room.hotspot.isSampleGeometry).toBe(true);
+          expect(
+            isHotspotWithinViewBox(
+              room.hotspot.points,
+              apartment.isometricAsset.svgViewBox,
+            ),
+          ).toBe(true);
 
           for (const media of room.gallery) {
             assertValidImageAsset(media);

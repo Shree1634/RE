@@ -1,0 +1,168 @@
+.overlaySvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.hotspotGroup {
+  cursor: pointer;
+  touch-action: manipulation;
+  outline: none;
+}
+
+.hotspotDisabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.polygonHalo {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 4;
+  transition:
+    stroke var(--duration-fast) var(--ease-standard),
+    stroke-width var(--duration-fast) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard);
+}
+
+.polygonShape {
+  fill: rgba(138, 70, 36, 0.12);
+  stroke: var(--color-hotspot-stroke);
+  stroke-width: 2;
+  stroke-dasharray: 8 5;
+  transition:
+    fill var(--duration-fast) var(--ease-standard),
+    stroke var(--duration-fast) var(--ease-standard),
+    stroke-width var(--duration-fast) var(--ease-standard);
+}
+
+.hotspotGroup:not(.hotspotDisabled):hover .polygonHalo,
+.hotspotGroup:not(.hotspotDisabled):focus-visible .polygonHalo,
+.hotspotActive .polygonHalo,
+.hotspotSelected .polygonHalo {
+  stroke: #ffffff;
+  stroke-width: 7.5;
+}
+
+.hotspotGroup:not(.hotspotDisabled):hover .polygonShape,
+.hotspotActive .polygonShape {
+  fill: var(--color-hotspot-fill-active);
+  stroke: var(--color-accent);
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+
+.hotspotSelected .polygonShape {
+  fill: rgba(138, 70, 36, 0.32);
+  stroke: var(--color-accent);
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+
+.hotspotDebug .polygonShape {
+  fill: rgba(140, 35, 35, 0.14);
+  stroke: #8c2323;
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+}
+
+.hotspotDebug:not(.hotspotDisabled):hover .polygonShape,
+.hotspotDebug.hotspotActive .polygonShape {
+  fill: rgba(140, 35, 35, 0.26);
+  stroke: #8c2323;
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+
+/* Keep keyboard focus unmistakable over selected, hover, and debug states */
+.hotspotGroup:focus-visible .polygonHalo {
+  stroke: #ffffff;
+  stroke-width: 8.5;
+}
+
+.hotspotGroup:focus-visible .polygonShape,
+.hotspotDebug:focus-visible .polygonShape {
+  fill: var(--color-hotspot-fill-active);
+  stroke: var(--color-ink-primary);
+  stroke-width: 4;
+  stroke-dasharray: 12 4;
+}
+
+.hotspotPressed .polygonShape,
+.hotspotDebug.hotspotPressed .polygonShape {
+  fill: rgba(138, 70, 36, 0.42);
+  stroke: var(--color-accent-hover);
+  stroke-width: 4.5;
+  stroke-dasharray: none;
+}
+
+.labelLayer {
+  pointer-events: none;
+}
+
+.labelGroupHiddenMobile {
+  display: inline;
+}
+
+@media (max-width: 559px) {
+  .labelGroupHiddenMobile {
+    display: none;
+  }
+}
+
+.labelPill {
+  fill: rgba(250, 248, 245, 0.94);
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+  transition:
+    fill var(--duration-fast) var(--ease-standard),
+    stroke var(--duration-fast) var(--ease-standard);
+}
+
+.labelPillActive {
+  fill: var(--color-ink-primary);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.labelPillDisabled {
+  fill: rgba(236, 231, 223, 0.85);
+  stroke: var(--color-border-subtle);
+}
+
+.labelText {
+  fill: var(--color-ink-primary);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.labelTextActive {
+  fill: var(--color-ink-inverse);
+}
+
+.debugMetaText {
+  fill: #8c2323;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.debugMetaTextActive {
+  fill: #ffd4cc;
+}
+
+.debugVertex {
+  fill: #ffffff;
+  stroke: #8c2323;
+  stroke-width: 2;
+}
+
+.debugCentroid {
+  fill: #8c2323;
+  stroke: #ffffff;
+  stroke-width: 2;
+}

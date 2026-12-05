@@ -28,7 +28,7 @@
 
   --color-scrim-dark: rgba(28, 27, 24, 0.78);
 
-  /* Future M3 SVG hotspot preview tokens */
+  /* SVG hotspot tokens */
   --color-hotspot-stroke: #8a4624;
   --color-hotspot-fill: rgba(138, 70, 36, 0.16);
   --color-hotspot-fill-active: rgba(138, 70, 36, 0.28);

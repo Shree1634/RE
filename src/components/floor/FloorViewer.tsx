@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import type { Floor } from '../../types/property.ts';
 import { ExplorerLayout } from '../layout/ExplorerLayout.tsx';
 import layoutStyles from '../layout/ExplorerLayout.module.css';
-import { ImageStage } from '../media/ImageStage.tsx';
+import type { HotspotItem } from '../hotspots/ImageHotspotOverlay.tsx';
+import { InteractiveHotspotStage } from '../hotspots/InteractiveHotspotStage.tsx';
 
 type FloorViewerProps = {
   floor: Floor;
+  debugMode: boolean;
   focusHeadingOnMount?: boolean;
   onSelectApartment: (apartmentId: string) => void;
   onBackToBuilding: () => void;
@@ -12,29 +15,52 @@ type FloorViewerProps = {
 
 export function FloorViewer({
   floor,
+  debugMode,
   focusHeadingOnMount = false,
   onSelectApartment,
   onBackToBuilding,
 }: FloorViewerProps) {
+  const [activeApartmentId, setActiveApartmentId] = useState<string | null>(null);
+
   const badges = [
     floor.shortLabel,
     `${floor.apartments.length} Sample Units`,
     ...(floor.planTemplateId ? [`Shared Template: ${floor.planTemplateId}`] : []),
   ];
 
+  const hotspotItems: HotspotItem[] = floor.apartments.map((apartment) => ({
+    id: apartment.id,
+    hotspot: apartment.hotspot,
+    subtitle: apartment.layoutType
+      ? `${apartment.layoutType} · ${apartment.rooms.length} sample rooms`
+      : `${apartment.rooms.length} sample rooms`,
+  }));
+
+  const hasUnits = floor.apartments.length > 0;
+
   return (
     <ExplorerLayout
-      eyebrow="Level 02 · Floor Overview"
+      eyebrow="Step 2 · Floor Overview"
       title={floor.label}
-      description="Inspect the floor plate and select a sample unit below. Clickable SVG hotspots over this isometric image will be added in Milestone 3."
+      description={
+        hasUnits
+          ? 'Select a highlighted apartment hotspot on the floor overview or choose a unit from the accessible list.'
+          : 'No floor plate render or apartments are configured for this demo floor yet.'
+      }
       focusHeadingOnMount={focusHeadingOnMount}
       badges={badges}
       stage={
-        <ImageStage
+        <InteractiveHotspotStage
+          key={floor.id}
           asset={floor.overviewAsset}
-          loadingMode="lazy"
+          items={hotspotItems}
+          overlayAriaLabel={`${floor.label} apartment hotspots`}
+          activeId={activeApartmentId}
+          debugMode={debugMode}
+          onActiveChange={setActiveApartmentId}
+          onSelect={onSelectApartment}
           emptyState={
-            floor.apartments.length === 0 && !floor.overviewAsset.src.trim()
+            !hasUnits && !floor.overviewAsset.src.trim()
               ? {
                   title: `${floor.shortLabel} schematic pending`,
                   message:
@@ -46,11 +72,13 @@ export function FloorViewer({
       }
     >
       <h2 className={layoutStyles.sectionHeading}>Units on {floor.shortLabel}</h2>
-      <p className={layoutStyles.sectionHint}>
-        Temporary M2 unit selector controls (SVG hotspot overlays follow in M3).
-      </p>
+      {hasUnits ? (
+        <p className={layoutStyles.sectionHint}>
+          Hovering or focusing a unit below highlights its region on the floor image.
+        </p>
+      ) : null}
 
-      {floor.apartments.length === 0 ? (
+      {!hasUnits ? (
         <div className={layoutStyles.emptyCard} role="status">
           <p className={layoutStyles.emptyTitle}>No apartments configured yet</p>
           <p className={layoutStyles.emptyMessage}>
@@ -65,27 +93,60 @@ export function FloorViewer({
           </button>
         </div>
       ) : (
-        <div className={layoutStyles.selectorList}>
-          {floor.apartments.map((apartment) => (
-            <button
-              key={apartment.id}
-              type="button"
-              className={layoutStyles.selectorButton}
-              onClick={() => onSelectApartment(apartment.id)}
-            >
-              <span className={layoutStyles.selectorLabelGroup}>
-                <span className={layoutStyles.selectorTitle}>{apartment.label}</span>
-                <span className={layoutStyles.selectorSubtitle}>
-                  {apartment.layoutType ? `${apartment.layoutType} · ` : ''}
-                  {apartment.rooms.length} sample rooms
-                </span>
-              </span>
-              <span className={layoutStyles.selectorActionTag} aria-hidden="true">
-                Inspect →
-              </span>
-            </button>
-          ))}
-        </div>
+        <>
+          <ul className={layoutStyles.selectorList}>
+            {floor.apartments.map((apartment) => {
+              const isHighlighted = activeApartmentId === apartment.id;
+              return (
+                <li key={apartment.id}>
+                  <button
+                    type="button"
+                    className={`${layoutStyles.selectorButton} ${
+                      isHighlighted ? layoutStyles.selectorButtonHighlighted : ''
+                    }`}
+                    onMouseEnter={() => setActiveApartmentId(apartment.id)}
+                    onMouseLeave={(event) => {
+                      if (
+                        typeof document !== 'undefined' &&
+                        document.activeElement !== event.currentTarget
+                      ) {
+                        setActiveApartmentId((prev) =>
+                          prev === apartment.id ? null : prev,
+                        );
+                      }
+                    }}
+                    onFocus={() => setActiveApartmentId(apartment.id)}
+                    onBlur={() =>
+                      setActiveApartmentId((prev) =>
+                        prev === apartment.id ? null : prev,
+                      )
+                    }
+                    onClick={() => onSelectApartment(apartment.id)}
+                  >
+                    <span className={layoutStyles.selectorLabelGroup}>
+                      <span className={layoutStyles.selectorTitle}>{apartment.label}</span>
+                      <span className={layoutStyles.selectorSubtitle}>
+                        {apartment.layoutType ? `${apartment.layoutType} · ` : ''}
+                        {apartment.rooms.length} sample rooms
+                      </span>
+                    </span>
+                    <span className={layoutStyles.selectorActionTag} aria-hidden="true">
+                      Inspect →
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <button
+            type="button"
+            className={layoutStyles.secondaryButton}
+            onClick={onBackToBuilding}
+          >
+            ← Return to Building Overview
+          </button>
+        </>
       )}
     </ExplorerLayout>
   );

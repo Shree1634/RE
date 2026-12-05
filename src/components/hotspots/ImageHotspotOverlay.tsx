@@ -1,0 +1,321 @@
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import type { Hotspot, Point, SvgViewBox } from '../../types/property.ts';
+import {
+  formatPolygonPoints,
+  getPolygonCentroid,
+} from './hotspot-geometry.ts';
+import styles from './ImageHotspotOverlay.module.css';
+
+export type HotspotItem = {
+  id: string;
+  hotspot: Hotspot;
+  subtitle?: string;
+  disabled?: boolean;
+};
+
+type ImageHotspotOverlayProps = {
+  svgViewBox: SvgViewBox;
+  items: HotspotItem[];
+  ariaLabel: string;
+  activeId: string | null;
+  selectedId?: string | null;
+  debugMode?: boolean;
+  onActiveChange: (id: string | null) => void;
+  onSelect: (id: string) => void;
+  onDebugCursorMove?: (point: Point | null) => void;
+};
+
+function clampToRange(value: number, min: number, max: number): number {
+  if (min > max) {
+    return (min + max) / 2;
+  }
+  return Math.min(Math.max(value, min), max);
+}
+
+function getSvgCursorPoint(
+  svg: SVGSVGElement,
+  clientX: number,
+  clientY: number,
+  viewBox: SvgViewBox,
+): Point | null {
+  try {
+    const ctm = typeof svg.getScreenCTM === 'function' ? svg.getScreenCTM() : null;
+    if (ctm) {
+      const inverse = ctm.inverse();
+      const x = clientX * inverse.a + clientY * inverse.c + inverse.e;
+      const y = clientX * inverse.b + clientY * inverse.d + inverse.f;
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        return {
+          x: Math.round(clampToRange(x, viewBox.minX, viewBox.minX + viewBox.width)),
+          y: Math.round(clampToRange(y, viewBox.minY, viewBox.minY + viewBox.height)),
+        };
+      }
+    }
+  } catch {
+    // Non-invertible CTM during transient layout; fall through to bounding rect calculation.
+  }
+
+  const rect = svg.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) {
+    return null;
+  }
+
+  const relX = (clientX - rect.left) / rect.width;
+  const relY = (clientY - rect.top) / rect.height;
+  return {
+    x: Math.round(
+      clampToRange(
+        viewBox.minX + relX * viewBox.width,
+        viewBox.minX,
+        viewBox.minX + viewBox.width,
+      ),
+    ),
+    y: Math.round(
+      clampToRange(
+        viewBox.minY + relY * viewBox.height,
+        viewBox.minY,
+        viewBox.minY + viewBox.height,
+      ),
+    ),
+  };
+}
+
+export function ImageHotspotOverlay({
+  svgViewBox,
+  items,
+  ariaLabel,
+  activeId,
+  selectedId = null,
+  debugMode = false,
+  onActiveChange,
+  onSelect,
+  onDebugCursorMove,
+}: ImageHotspotOverlayProps) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [pressedId, setPressedId] = useState<string | null>(null);
+
+  const unitScale = Math.max(0.25, svgViewBox.width / 1600);
+  const labelFontSize = Math.round(22 * unitScale);
+  const debugFontSize = Math.round(15 * unitScale);
+  const pillHeight = Math.round(42 * unitScale);
+  const debugExtraHeight = Math.round(26 * unitScale);
+
+  const handleKeyDown = (
+    event: KeyboardEvent<SVGGElement>,
+    item: HotspotItem,
+  ) => {
+    if (item.disabled) {
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onSelect(item.id);
+    }
+  };
+
+  const handlePointerMove = (event: PointerEvent<SVGSVGElement>) => {
+    if (!debugMode || !onDebugCursorMove || !svgRef.current) {
+      return;
+    }
+    onDebugCursorMove(
+      getSvgCursorPoint(svgRef.current, event.clientX, event.clientY, svgViewBox),
+    );
+  };
+
+  const handlePointerLeave = () => {
+    setPressedId(null);
+    if (debugMode && onDebugCursorMove) {
+      onDebugCursorMove(null);
+    }
+  };
+
+  return (
+    <svg
+      ref={svgRef}
+      className={styles.overlaySvg}
+      viewBox={svgViewBox.value}
+      preserveAspectRatio="xMidYMid meet"
+      role="group"
+      aria-label={ariaLabel}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+    >
+      {items.map((item) => {
+        const isActive = !item.disabled && activeId === item.id;
+        const isSelected = selectedId !== null && selectedId === item.id;
+        const isPressed = !item.disabled && pressedId === item.id;
+        const pointsAttr = formatPolygonPoints(item.hotspot.points);
+        const accessibleLabel = [
+          item.hotspot.label,
+          item.subtitle,
+          item.hotspot.isSampleGeometry ? 'sample hotspot region' : null,
+        ]
+          .filter(Boolean)
+          .join(' — ');
+
+        const groupClasses = [
+          styles.hotspotGroup,
+          isActive ? styles.hotspotActive : '',
+          isSelected ? styles.hotspotSelected : '',
+          isPressed ? styles.hotspotPressed : '',
+          debugMode ? styles.hotspotDebug : '',
+          item.disabled ? styles.hotspotDisabled : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+
+        return (
+          <g
+            key={item.id}
+            role="button"
+            tabIndex={item.disabled ? -1 : 0}
+            aria-label={accessibleLabel}
+            aria-pressed={selectedId !== null ? isSelected : undefined}
+            aria-disabled={item.disabled ? true : undefined}
+            data-hotspot-id={item.id}
+            data-active={isActive ? 'true' : 'false'}
+            data-debug={debugMode ? 'true' : 'false'}
+            className={groupClasses}
+            onClick={() => {
+              if (!item.disabled) {
+                onSelect(item.id);
+              }
+            }}
+            onKeyDown={(event) => handleKeyDown(event, item)}
+            onPointerEnter={() => !item.disabled && onActiveChange(item.id)}
+            onPointerLeave={(event) => {
+              setPressedId((prev) => (prev === item.id ? null : prev));
+              if (
+                activeId === item.id &&
+                typeof document !== 'undefined' &&
+                document.activeElement !== event.currentTarget
+              ) {
+                onActiveChange(null);
+              }
+            }}
+            onPointerDown={() => !item.disabled && setPressedId(item.id)}
+            onPointerUp={() => setPressedId(null)}
+            onPointerCancel={() => setPressedId(null)}
+            onFocus={() => !item.disabled && onActiveChange(item.id)}
+            onBlur={() => {
+              setPressedId((prev) => (prev === item.id ? null : prev));
+              if (activeId === item.id) {
+                onActiveChange(null);
+              }
+            }}
+          >
+            <polygon
+              className={styles.polygonHalo}
+              points={pointsAttr}
+              vectorEffect="non-scaling-stroke"
+            />
+            <polygon
+              className={styles.polygonShape}
+              points={pointsAttr}
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
+        );
+      })}
+
+      <g className={styles.labelLayer} aria-hidden="true">
+        {items.map((item, index) => {
+          const isActive =
+            !item.disabled && (activeId === item.id || selectedId === item.id);
+          const centroid = getPolygonCentroid(item.hotspot.points);
+          const debugLine = `#${index + 1} · ${item.hotspot.points.length}pts${
+            item.hotspot.isSampleGeometry ? ' · SAMPLE' : ''
+          }`;
+          const labelWidth =
+            item.hotspot.label.length * 12.5 * unitScale + 40 * unitScale;
+          const debugWidth = debugMode
+            ? debugLine.length * 9.5 * unitScale + 44 * unitScale
+            : 0;
+          const pillWidth = Math.round(
+            Math.max(150 * unitScale, labelWidth, debugWidth),
+          );
+          const boxHeight = debugMode ? pillHeight + debugExtraHeight : pillHeight;
+          const edgeMargin = 12 * unitScale;
+          const clampedX = clampToRange(
+            centroid.x,
+            svgViewBox.minX + pillWidth / 2 + edgeMargin,
+            svgViewBox.minX + svgViewBox.width - pillWidth / 2 - edgeMargin,
+          );
+          const clampedY = clampToRange(
+            centroid.y,
+            svgViewBox.minY + boxHeight / 2 + edgeMargin,
+            svgViewBox.minY + svgViewBox.height - boxHeight / 2 - edgeMargin,
+          );
+
+          const hideRestingOnSmallScreen = !debugMode && !isActive;
+
+          return (
+            <g
+              key={`${item.id}-label`}
+              className={hideRestingOnSmallScreen ? styles.labelGroupHiddenMobile : undefined}
+            >
+              {debugMode
+                ? item.hotspot.points.map((pt, index) => (
+                    <circle
+                      key={`${item.id}-pt-${index}`}
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={Math.round(5.5 * unitScale)}
+                      className={styles.debugVertex}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))
+                : null}
+
+              {debugMode ? (
+                <circle
+                  cx={centroid.x}
+                  cy={centroid.y}
+                  r={Math.round(4 * unitScale)}
+                  className={styles.debugCentroid}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ) : null}
+
+              <rect
+                x={clampedX - pillWidth / 2}
+                y={clampedY - boxHeight / 2}
+                width={pillWidth}
+                height={boxHeight}
+                rx={Math.round(8 * unitScale)}
+                className={[
+                  styles.labelPill,
+                  isActive ? styles.labelPillActive : '',
+                  item.disabled ? styles.labelPillDisabled : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                vectorEffect="non-scaling-stroke"
+              />
+              <text
+                x={clampedX}
+                y={debugMode ? clampedY - Math.round(11 * unitScale) : clampedY}
+                fontSize={labelFontSize}
+                className={`${styles.labelText} ${isActive ? styles.labelTextActive : ''}`}
+              >
+                {item.hotspot.label}
+              </text>
+              {debugMode ? (
+                <text
+                  x={clampedX}
+                  y={clampedY + Math.round(15 * unitScale)}
+                  fontSize={debugFontSize}
+                  className={`${styles.debugMetaText} ${
+                    isActive ? styles.debugMetaTextActive : ''
+                  }`}
+                >
+                  {debugLine}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+      </g>
+    </svg>
+  );
+}

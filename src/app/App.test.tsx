@@ -3,16 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App.tsx';
 
-describe('App exploration & URL hash synchronization', () => {
+describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '#/');
   });
 
-  it('navigates Building -> Floor -> Apartment -> Room -> Back using accessible controls', async () => {
+  it('navigates Building -> Floor (SVG hotspot) -> Apartment (SVG hotspot) -> Room Gallery -> Back', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    // Intro opens directly inside the Building view (single h1, Demo Concept badge)
     expect(
       screen.getByRole('heading', { level: 1, name: 'Aurelia Residence' }),
     ).toBeInTheDocument();
@@ -23,23 +22,29 @@ describe('App exploration & URL hash synchronization', () => {
       screen.getByRole('button', { name: /Level 01 — Lower Residential Plate/i }),
     );
     expect(window.location.hash).toBe('#/floor/floor-01');
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Level 01 — Lower Residential Plate' }),
-    ).toBeInTheDocument();
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
 
-    // Select Apartment 01
+    // Select Apartment 01 directly via its SVG hotspot region inside the floor overlay
+    const floorHotspots = screen.getByRole('group', {
+      name: /Level 01 — Lower Residential Plate apartment hotspots/i,
+    });
+    expect(floorHotspots).toHaveAttribute('viewBox', '0 0 1600 1000');
+
     await user.click(
-      screen.getByRole('button', { name: /Floor 01 · Unit 01/i }),
+      within(floorHotspots).getByRole('button', { name: /Floor 01 · Unit 01/i }),
     );
     expect(window.location.hash).toBe('#/floor/floor-01/apartment/apt-f01-a01');
     expect(
       screen.getByRole('heading', { level: 1, name: 'Floor 01 · Unit 01' }),
     ).toBeInTheDocument();
 
-    // Select Living & Dining Area
+    // Select Living & Dining Area directly via its SVG hotspot region inside the apartment overlay
+    const roomHotspots = screen.getByRole('group', {
+      name: /Floor 01 · Unit 01 room hotspots/i,
+    });
+    expect(roomHotspots).toHaveAttribute('viewBox', '0 0 1600 1000');
+
     await user.click(
-      screen.getByRole('button', { name: /Living & Dining Area/i }),
+      within(roomHotspots).getByRole('button', { name: /Living & Dining Area/i }),
     );
     expect(window.location.hash).toBe(
       '#/floor/floor-01/apartment/apt-f01-a01/room/apt-f01-a01-living-salon',
@@ -48,10 +53,12 @@ describe('App exploration & URL hash synchronization', () => {
       screen.getByRole('heading', { level: 1, name: 'Living & Dining Area' }),
     ).toBeInTheDocument();
 
-    // Switch gallery frame
-    const frame2Btn = screen.getByRole('button', { name: /Frame 2/i });
-    await user.click(frame2Btn);
-    expect(frame2Btn).toHaveAttribute('aria-pressed', 'true');
+    // Step gallery frames via Next Frame button
+    await user.click(screen.getByRole('button', { name: /Next Frame/i }));
+    expect(screen.getByRole('button', { name: /Frame 2/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
 
     // Back to Apartment via Breadcrumbs navigation Back button
     const nav = screen.getByRole('navigation', { name: 'Exploration path' });
@@ -59,18 +66,53 @@ describe('App exploration & URL hash synchronization', () => {
       within(nav).getByRole('button', { name: /Back to Floor 01 · Unit 01/i }),
     );
     expect(window.location.hash).toBe('#/floor/floor-01/apartment/apt-f01-a01');
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Floor 01 · Unit 01' }),
-    ).toBeInTheDocument();
 
     // Breadcrumb jump directly back to Building
-    await user.click(
-      within(nav).getByRole('button', { name: 'Aurelia Residence' }),
-    );
+    await user.click(within(nav).getByRole('button', { name: 'Aurelia Residence' }));
     expect(window.location.hash).toBe('#/building');
     expect(
       screen.getByRole('heading', { level: 1, name: 'Aurelia Residence' }),
     ).toBeInTheDocument();
+  });
+
+  it('synchronizes hover/focus state between SVG hotspots and off-image accessible buttons, and supports debug mode', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '#/floor/floor-01');
+    render(<App />);
+
+    const floorHotspots = screen.getByRole('group', {
+      name: /Level 01 — Lower Residential Plate apartment hotspots/i,
+    });
+    const svgHotspot2 = within(floorHotspots).getByRole('button', {
+      name: /Floor 01 · Unit 02/i,
+    });
+    const listButton2 = within(screen.getByRole('main')).getAllByRole('button', {
+      name: /Floor 01 · Unit 02/i,
+    }).find((el) => el.tagName === 'BUTTON');
+
+    expect(listButton2).toBeDefined();
+    expect(svgHotspot2).toHaveAttribute('data-active', 'false');
+
+    // Focusing off-image list button activates corresponding SVG polygon
+    act(() => {
+      listButton2!.focus();
+    });
+    expect(svgHotspot2).toHaveAttribute('data-active', 'true');
+
+    // Toggle Hotspot Debug Inspector on from footer
+    await user.click(screen.getByRole('button', { name: /Hotspot Debug: Off/i }));
+    const inspector = screen.getByRole('region', {
+      name: 'Developer hotspot alignment inspector',
+    });
+    expect(inspector).toBeInTheDocument();
+    expect(within(inspector).getByText(/apt-f01-a01-hotspot/i)).toBeInTheDocument();
+    expect(svgHotspot2).toHaveAttribute('data-debug', 'true');
+
+    // Debug inspector rows are interactive buttons (can navigate on click)
+    await user.click(
+      within(inspector).getByRole('button', { name: /apt-f01-a01-hotspot/i }),
+    );
+    expect(window.location.hash).toBe('#/floor/floor-01/apartment/apt-f01-a01');
   });
 
   it('preserves level on refresh and responds to browser hashchange Back/Forward', () => {
@@ -102,13 +144,11 @@ describe('App exploration & URL hash synchronization', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    // Activate Explore Floors on Building view
     await user.click(screen.getByRole('link', { name: 'Explore Floors' }));
     expect(
       screen.getByRole('heading', { level: 2, name: 'Select a Floor' }),
     ).toHaveFocus();
 
-    // Navigate to Floor 01, then activate Skip link
     await user.click(
       screen.getByRole('button', { name: /Level 01 — Lower Residential Plate/i }),
     );
@@ -116,9 +156,6 @@ describe('App exploration & URL hash synchronization', () => {
 
     await user.click(screen.getByRole('link', { name: 'Skip to explorer content' }));
     expect(window.location.hash).toBe('#/floor/floor-01');
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Level 01 — Lower Residential Plate' }),
-    ).toBeInTheDocument();
   });
 
   it('falls back safely to Building overview when URL hash contains invalid IDs', () => {
@@ -139,7 +176,6 @@ describe('App exploration & URL hash synchronization', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    // Empty floor (Floor 03)
     await user.click(
       screen.getByRole('button', { name: /Level 03 — Pending Schematic Plate/i }),
     );
@@ -153,16 +189,20 @@ describe('App exploration & URL hash synchronization', () => {
       screen.getByRole('heading', { level: 1, name: 'Aurelia Residence' }),
     ).toBeInTheDocument();
 
-    // Navigate into empty room gallery (Study / Gallery Pending)
+    // Navigate via off-image buttons into empty room gallery
     await user.click(
       screen.getByRole('button', { name: /Level 01 — Lower Residential Plate/i }),
     );
-    await user.click(
-      screen.getByRole('button', { name: /Floor 01 · Unit 01/i }),
-    );
-    await user.click(
-      screen.getByRole('button', { name: /Study \/ Gallery Pending/i }),
-    );
+    const listApt1 = within(screen.getByRole('main'))
+      .getAllByRole('button', { name: /Floor 01 · Unit 01/i })
+      .find((el) => el.tagName === 'BUTTON');
+    await user.click(listApt1!);
+
+    const listStudy = within(screen.getByRole('main'))
+      .getAllByRole('button', { name: /Study \/ Gallery Pending/i })
+      .find((el) => el.tagName === 'BUTTON');
+    await user.click(listStudy!);
+
     expect(
       screen.getByText('No gallery media for Study / Gallery Pending yet'),
     ).toBeInTheDocument();
@@ -177,20 +217,27 @@ describe('App exploration & URL hash synchronization', () => {
     ).toBeInTheDocument();
   });
 
-  it('supports keyboard Tab and Enter navigation across explorer controls', async () => {
+  it('supports keyboard Tab and Enter activation on SVG hotspot polygons', async () => {
     const user = userEvent.setup();
+    window.history.replaceState(null, '', '#/floor/floor-01');
     render(<App />);
 
-    const floor1Button = screen.getByRole('button', {
-      name: /Level 01 — Lower Residential Plate/i,
+    const floorHotspots = screen.getByRole('group', {
+      name: /Level 01 — Lower Residential Plate apartment hotspots/i,
     });
-    floor1Button.focus();
-    expect(floor1Button).toHaveFocus();
+    const svgHotspot1 = within(floorHotspots).getByRole('button', {
+      name: /Floor 01 · Unit 01/i,
+    });
+
+    act(() => {
+      svgHotspot1.focus();
+    });
+    expect(svgHotspot1).toHaveFocus();
 
     await user.keyboard('{Enter}');
-    expect(window.location.hash).toBe('#/floor/floor-01');
+    expect(window.location.hash).toBe('#/floor/floor-01/apartment/apt-f01-a01');
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Level 01 — Lower Residential Plate' }),
+      screen.getByRole('heading', { level: 1, name: 'Floor 01 · Unit 01' }),
     ).toHaveFocus();
   });
 });

@@ -85,6 +85,9 @@
 }
 
 .selectorList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -116,6 +119,12 @@
 
 .selectorButtonSelected {
   background-color: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  border-left-color: var(--color-accent);
+}
+
+.selectorButtonHighlighted {
+  background-color: var(--color-bg-elevated);
   border-color: var(--color-accent);
   border-left-color: var(--color-accent);
 }

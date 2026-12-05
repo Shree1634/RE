@@ -1,0 +1,77 @@
+import { useState } from 'react';
+import type { ImageAsset, Point } from '../../types/property.ts';
+import { ImageStage } from '../media/ImageStage.tsx';
+import { HotspotDebugBar, type ImageMetrics } from './HotspotDebugBar.tsx';
+import {
+  ImageHotspotOverlay,
+  type HotspotItem,
+} from './ImageHotspotOverlay.tsx';
+
+type InteractiveHotspotStageProps = {
+  asset: ImageAsset;
+  items: HotspotItem[];
+  overlayAriaLabel: string;
+  activeId: string | null;
+  selectedId?: string | null;
+  debugMode: boolean;
+  emptyState?: {
+    title: string;
+    message: string;
+  } | null;
+  onActiveChange: (id: string | null) => void;
+  onSelect: (id: string) => void;
+};
+
+export function InteractiveHotspotStage({
+  asset,
+  items,
+  overlayAriaLabel,
+  activeId,
+  selectedId = null,
+  debugMode,
+  emptyState = null,
+  onActiveChange,
+  onSelect,
+}: InteractiveHotspotStageProps) {
+  const [imageMetrics, setImageMetrics] = useState<ImageMetrics | null>(null);
+  const [cursorPoint, setCursorPoint] = useState<Point | null>(null);
+
+  return (
+    <div>
+      <ImageStage
+        asset={asset}
+        loadingMode="lazy"
+        debugMode={debugMode}
+        emptyState={emptyState}
+        onImageMetrics={setImageMetrics}
+        overlay={
+          items.length > 0 ? (
+            <ImageHotspotOverlay
+              svgViewBox={asset.svgViewBox}
+              items={items}
+              ariaLabel={overlayAriaLabel}
+              activeId={activeId}
+              selectedId={selectedId}
+              debugMode={debugMode}
+              onActiveChange={onActiveChange}
+              onSelect={onSelect}
+              onDebugCursorMove={setCursorPoint}
+            />
+          ) : undefined
+        }
+      />
+
+      {debugMode ? (
+        <HotspotDebugBar
+          asset={asset}
+          items={items}
+          imageMetrics={imageMetrics}
+          cursorPoint={debugMode ? cursorPoint : null}
+          activeId={activeId}
+          onActiveChange={onActiveChange}
+          onSelect={onSelect}
+        />
+      ) : null}
+    </div>
+  );
+}

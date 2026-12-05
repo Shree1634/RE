@@ -4,6 +4,8 @@ import styles from './AppShell.module.css';
 type AppShellProps = {
   buildingName: string;
   demoNotice: string;
+  debugMode: boolean;
+  onToggleDebug: () => void;
   onGoHome: () => void;
   navigationBar?: ReactNode;
   children: ReactNode;
@@ -12,6 +14,8 @@ type AppShellProps = {
 export function AppShell({
   buildingName,
   demoNotice,
+  debugMode,
+  onToggleDebug,
   onGoHome,
   navigationBar,
   children,
@@ -57,7 +61,19 @@ export function AppShell({
 
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
-          <p className={styles.footerNote}>{demoNotice}</p>
+          <div className={styles.footerTools}>
+            <p className={styles.footerNote}>{demoNotice}</p>
+            <button
+              type="button"
+              aria-pressed={debugMode}
+              className={`${styles.debugToggleButton} ${
+                debugMode ? styles.debugToggleButtonActive : ''
+              }`}
+              onClick={onToggleDebug}
+            >
+              Hotspot Debug: {debugMode ? 'On' : 'Off'}
+            </button>
+          </div>
         </div>
       </footer>
     </div>

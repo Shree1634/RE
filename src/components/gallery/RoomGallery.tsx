@@ -8,6 +8,7 @@ import styles from './RoomGallery.module.css';
 type RoomGalleryProps = {
   apartment: Apartment;
   room: Room;
+  debugMode?: boolean;
   focusHeadingOnMount?: boolean;
   onBackToApartment: () => void;
 };
@@ -15,6 +16,7 @@ type RoomGalleryProps = {
 export function RoomGallery({
   apartment,
   room,
+  debugMode = false,
   focusHeadingOnMount = false,
   onBackToApartment,
 }: RoomGalleryProps) {
@@ -34,9 +36,18 @@ export function RoomGallery({
     isPlaceholder: true,
   };
 
+  const handleStep = (delta: number) => {
+    if (room.gallery.length <= 1) {
+      return;
+    }
+    setSelectedIndex(
+      (safeIndex + delta + room.gallery.length) % room.gallery.length,
+    );
+  };
+
   return (
     <ExplorerLayout
-      eyebrow="Level 04 · Room Gallery"
+      eyebrow="Step 4 · Room Gallery"
       title={room.name}
       description={
         room.summary ??
@@ -49,10 +60,16 @@ export function RoomGallery({
       ]}
       stage={
         activeAsset ? (
-          <ImageStage asset={activeAsset} loadingMode="lazy" />
+          <ImageStage
+            asset={activeAsset}
+            loadingMode="lazy"
+            debugMode={debugMode}
+          />
         ) : (
           <ImageStage
             asset={fallbackEmptyAsset}
+            debugMode={debugMode}
+            showMetadataNote={false}
             emptyState={{
               title: `No gallery media for ${room.name} yet`,
               message:
@@ -86,32 +103,57 @@ export function RoomGallery({
         </div>
       ) : (
         <div className={styles.galleryControls}>
-          <div className={layoutStyles.selectorList}>
+          {room.gallery.length > 1 ? (
+            <>
+              <p className="sr-only" aria-live="polite">
+                Showing frame {safeIndex + 1} of {room.gallery.length}: {activeAsset?.alt}
+              </p>
+              <div className={styles.actionGroup} aria-label="Gallery frame stepping">
+                <button
+                  type="button"
+                  className={layoutStyles.secondaryButton}
+                  onClick={() => handleStep(-1)}
+                >
+                  ← Previous Frame
+                </button>
+                <button
+                  type="button"
+                  className={layoutStyles.secondaryButton}
+                  onClick={() => handleStep(1)}
+                >
+                  Next Frame →
+                </button>
+              </div>
+            </>
+          ) : null}
+
+          <ul className={layoutStyles.selectorList}>
             {room.gallery.map((asset, index) => {
               const isSelected = index === safeIndex;
               return (
-                <button
-                  key={asset.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  className={`${layoutStyles.selectorButton} ${
-                    isSelected ? layoutStyles.selectorButtonSelected : ''
-                  }`}
-                  onClick={() => setSelectedIndex(index)}
-                >
-                  <span className={layoutStyles.selectorLabelGroup}>
-                    <span className={layoutStyles.selectorTitle}>
-                      Frame {index + 1} · {asset.kind === 'panorama' ? '360° Panorama' : 'Still Image'}
+                <li key={asset.id}>
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    className={`${layoutStyles.selectorButton} ${
+                      isSelected ? layoutStyles.selectorButtonSelected : ''
+                    }`}
+                    onClick={() => setSelectedIndex(index)}
+                  >
+                    <span className={layoutStyles.selectorLabelGroup}>
+                      <span className={layoutStyles.selectorTitle}>
+                        Frame {index + 1} · {asset.kind === 'panorama' ? '360° Panorama' : 'Still Image'}
+                      </span>
+                      <span className={layoutStyles.selectorSubtitle}>{asset.alt}</span>
                     </span>
-                    <span className={layoutStyles.selectorSubtitle}>{asset.alt}</span>
-                  </span>
-                  <span className={layoutStyles.selectorActionTag} aria-hidden="true">
-                    {isSelected ? 'Selected' : 'View'}
-                  </span>
-                </button>
+                    <span className={layoutStyles.selectorActionTag} aria-hidden="true">
+                      {isSelected ? 'Selected' : 'View'}
+                    </span>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
 
           <div className={styles.actionGroup}>
             <button

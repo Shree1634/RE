@@ -56,6 +56,18 @@ main:focus {
   box-shadow: none;
 }
 
+#main-content,
+#building-explorer {
+  scroll-margin-top: calc(var(--header-h-mobile) + var(--space-4));
+}
+
+@media (min-width: 960px) {
+  #main-content,
+  #building-explorer {
+    scroll-margin-top: calc(var(--header-h-desktop) + var(--space-4));
+  }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

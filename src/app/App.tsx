@@ -30,6 +30,13 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
     return resolveHashToExploration(window.location.hash, building).selection;
   });
 
+  const [debugMode, setDebugMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') {
+      return false;
+    }
+    return new URLSearchParams(window.location.search).get('debug') === '1';
+  });
+
   const selectionRef = useRef(selection);
   useEffect(() => {
     selectionRef.current = selection;
@@ -98,6 +105,8 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
     <AppShell
       buildingName={building.name}
       demoNotice={building.demoNotice}
+      debugMode={debugMode}
+      onToggleDebug={() => setDebugMode((prev) => !prev)}
       onGoHome={() => commitNavigation(INITIAL_SELECTION)}
       navigationBar={
         <Breadcrumbs
@@ -122,6 +131,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
       {resolved.selection.level === 'floor' && resolved.floor ? (
         <FloorViewer
           floor={resolved.floor}
+          debugMode={debugMode}
           focusHeadingOnMount={shouldFocusHeading}
           onSelectApartment={(apartmentId) =>
             commitNavigation(selectApartment(resolved.floor!.id, apartmentId))
@@ -136,6 +146,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
         <ApartmentViewer
           floor={resolved.floor}
           apartment={resolved.apartment}
+          debugMode={debugMode}
           focusHeadingOnMount={shouldFocusHeading}
           onSelectRoom={(roomId) =>
             commitNavigation(
@@ -154,6 +165,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
           key={resolved.room.id}
           apartment={resolved.apartment}
           room={resolved.room}
+          debugMode={debugMode}
           focusHeadingOnMount={shouldFocusHeading}
           onBackToApartment={() =>
             commitNavigation(

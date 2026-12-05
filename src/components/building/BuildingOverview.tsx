@@ -61,7 +61,7 @@ export function BuildingOverview({
                   controls
                   muted
                   playsInline
-                  preload="metadata"
+                  preload={building.introVideo.poster.src.trim() ? 'none' : 'metadata'}
                   poster={
                     building.introVideo.poster.src.trim()
                       ? building.introVideo.poster.src
@@ -75,6 +75,7 @@ export function BuildingOverview({
                   <source
                     src={building.introVideo.src}
                     type={building.introVideo.mimeType ?? 'video/mp4'}
+                    onError={() => setVideoFailed(true)}
                   />
                 </video>
               </div>
@@ -125,7 +126,7 @@ export function BuildingOverview({
       <ExplorerLayout
         id="building-explorer"
         headingId="building-explorer-heading"
-        eyebrow="Level 01 · Building Overview"
+        eyebrow="Step 1 · Building Overview"
         title="Select a Floor"
         headingLevel="h2"
         description="Choose a level below to open its floor overview. All figures, names, and placeholder graphics are fictional demonstration data."

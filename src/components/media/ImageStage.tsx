@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ImageAsset } from '../../types/property.ts';
+import type { ImageMetrics } from '../hotspots/HotspotDebugBar.tsx';
 import styles from './ImageStage.module.css';
 
 type ImageStageProps = {
@@ -8,11 +9,13 @@ type ImageStageProps = {
   fetchPriority?: 'high' | 'auto' | 'low';
   variant?: 'default' | 'dark';
   overlay?: ReactNode;
+  debugMode?: boolean;
   emptyState?: {
     title: string;
     message: string;
   } | null;
   showMetadataNote?: boolean;
+  onImageMetrics?: (metrics: ImageMetrics | null) => void;
 };
 
 type StageLoadState = 'loading' | 'loaded' | 'error';
@@ -23,6 +26,7 @@ type InnerMediaProps = {
   fetchPriority: 'high' | 'auto' | 'low';
   showAssetKey: boolean;
   onStatusChange: (status: StageLoadState) => void;
+  onMetricsChange?: (metrics: ImageMetrics | null) => void;
 };
 
 function ImageStageMedia({
@@ -31,6 +35,7 @@ function ImageStageMedia({
   fetchPriority,
   showAssetKey,
   onStatusChange,
+  onMetricsChange,
 }: InnerMediaProps) {
   const [status, setStatus] = useState<StageLoadState>(
     asset.src.trim().length > 0 ? 'loading' : 'error',
@@ -41,6 +46,7 @@ function ImageStageMedia({
     const img = imgRef.current;
     if (!img) {
       onStatusChange(asset.src.trim().length > 0 ? 'loading' : 'error');
+      onMetricsChange?.(null);
       return;
     }
 
@@ -48,14 +54,31 @@ function ImageStageMedia({
       const next: StageLoadState = img.naturalWidth > 0 ? 'loaded' : 'error';
       setStatus(next);
       onStatusChange(next);
+      onMetricsChange?.(
+        next === 'loaded'
+          ? { naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight }
+          : null,
+      );
     } else {
       onStatusChange('loading');
     }
-  }, [asset.src, onStatusChange]);
+  }, [asset.src, onMetricsChange, onStatusChange]);
 
-  const updateStatus = (next: StageLoadState) => {
-    setStatus(next);
-    onStatusChange(next);
+  const handleLoad = () => {
+    const img = imgRef.current;
+    setStatus('loaded');
+    onStatusChange('loaded');
+    onMetricsChange?.(
+      img && img.naturalWidth > 0
+        ? { naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight }
+        : null,
+    );
+  };
+
+  const handleError = () => {
+    setStatus('error');
+    onStatusChange('error');
+    onMetricsChange?.(null);
   };
 
   if (status === 'error') {
@@ -110,8 +133,8 @@ function ImageStageMedia({
         loading={loadingMode}
         decoding="async"
         fetchPriority={fetchPriority}
-        onLoad={() => updateStatus('loaded')}
-        onError={() => updateStatus('error')}
+        onLoad={handleLoad}
+        onError={handleError}
       />
     </>
   );
@@ -123,11 +146,14 @@ export function ImageStage({
   fetchPriority = 'auto',
   variant = 'default',
   overlay,
+  debugMode = false,
   emptyState = null,
   showMetadataNote = true,
+  onImageMetrics,
 }: ImageStageProps) {
   const showAssetKey =
     import.meta.env.DEV ||
+    debugMode ||
     (typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).get('debug') === '1');
 
@@ -142,6 +168,12 @@ export function ImageStage({
 
   const showPlaceholderChip =
     asset.isPlaceholder && !emptyState && mediaStatus !== 'error';
+
+  const canShowOverlay =
+    Boolean(overlay) &&
+    !emptyState &&
+    mediaStatus !== 'error' &&
+    asset.src.trim().length > 0;
 
   const hasCaptionContent = Boolean(asset.caption) || showMetadataNote;
 
@@ -177,10 +209,11 @@ export function ImageStage({
             fetchPriority={fetchPriority}
             showAssetKey={showAssetKey}
             onStatusChange={setMediaStatus}
+            onMetricsChange={onImageMetrics}
           />
         )}
 
-        {overlay ? (
+        {canShowOverlay ? (
           <div className={styles.overlaySlot} data-viewbox={asset.svgViewBox.value}>
             {overlay}
           </div>
