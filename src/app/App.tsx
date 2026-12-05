@@ -1,0 +1,167 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { DEMO_BUILDING } from '../data/demo-property.ts';
+import {
+  INITIAL_SELECTION,
+  navigateBack,
+  resolveHashToExploration,
+  resolveSelectionToExploration,
+  selectApartment,
+  selectFloor,
+  selectRoom,
+  serializeSelectionToHash,
+} from './exploration-state.ts';
+import type { Building, ExplorationSelection } from '../types/property.ts';
+import { AppShell } from '../components/layout/AppShell.tsx';
+import { Breadcrumbs } from '../components/navigation/Breadcrumbs.tsx';
+import { BuildingOverview } from '../components/building/BuildingOverview.tsx';
+import { FloorViewer } from '../components/floor/FloorViewer.tsx';
+import { ApartmentViewer } from '../components/apartment/ApartmentViewer.tsx';
+import { RoomGallery } from '../components/gallery/RoomGallery.tsx';
+
+type AppProps = {
+  building?: Building;
+};
+
+export function App({ building = DEMO_BUILDING }: AppProps) {
+  const [selection, setSelection] = useState<ExplorationSelection>(() => {
+    if (typeof window === 'undefined') {
+      return INITIAL_SELECTION;
+    }
+    return resolveHashToExploration(window.location.hash, building).selection;
+  });
+
+  const selectionRef = useRef(selection);
+  useEffect(() => {
+    selectionRef.current = selection;
+  }, [selection]);
+
+  // Avoid yanking keyboard focus on initial page load; move focus only after interactive view switches.
+  const hasNavigatedRef = useRef(false);
+  const [focusShiftCount, setFocusShiftCount] = useState(0);
+
+  const commitNavigation = useCallback((nextSelection: ExplorationSelection) => {
+    const nextHash = serializeSelectionToHash(nextSelection);
+    const currentHash = serializeSelectionToHash(selectionRef.current);
+
+    if (nextHash !== currentHash) {
+      hasNavigatedRef.current = true;
+      setFocusShiftCount((count) => count + 1);
+      selectionRef.current = nextSelection;
+      setSelection(nextSelection);
+
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        if (window.location.hash !== nextHash) {
+          window.location.hash = nextHash;
+        }
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    // If the initial URL held an invalid hash, normalize to #/building without throwing.
+    const initialResolved = resolveHashToExploration(window.location.hash, building);
+    if (initialResolved.fellBackFromInvalidHash) {
+      window.history.replaceState(null, '', serializeSelectionToHash(INITIAL_SELECTION));
+    }
+
+    const handleHashChange = () => {
+      const resolved = resolveHashToExploration(window.location.hash, building);
+      const resolvedHash = serializeSelectionToHash(resolved.selection);
+      const currentHash = serializeSelectionToHash(selectionRef.current);
+
+      if (resolved.fellBackFromInvalidHash) {
+        window.history.replaceState(null, '', serializeSelectionToHash(INITIAL_SELECTION));
+      }
+
+      if (resolvedHash !== currentHash) {
+        hasNavigatedRef.current = true;
+        setFocusShiftCount((count) => count + 1);
+        selectionRef.current = resolved.selection;
+        setSelection(resolved.selection);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, [building]);
+
+  const resolved = resolveSelectionToExploration(selection, building);
+  const shouldFocusHeading = hasNavigatedRef.current && focusShiftCount > 0;
+
+  return (
+    <AppShell
+      buildingName={building.name}
+      demoNotice={building.demoNotice}
+      onGoHome={() => commitNavigation(INITIAL_SELECTION)}
+      navigationBar={
+        <Breadcrumbs
+          building={building}
+          level={resolved.selection.level}
+          floor={resolved.floor}
+          apartment={resolved.apartment}
+          room={resolved.room}
+          onNavigate={commitNavigation}
+          onBack={() => commitNavigation(navigateBack(resolved.selection))}
+        />
+      }
+    >
+      {resolved.selection.level === 'building' ? (
+        <BuildingOverview
+          building={building}
+          focusHeadingOnMount={shouldFocusHeading}
+          onSelectFloor={(floorId) => commitNavigation(selectFloor(floorId))}
+        />
+      ) : null}
+
+      {resolved.selection.level === 'floor' && resolved.floor ? (
+        <FloorViewer
+          floor={resolved.floor}
+          focusHeadingOnMount={shouldFocusHeading}
+          onSelectApartment={(apartmentId) =>
+            commitNavigation(selectApartment(resolved.floor!.id, apartmentId))
+          }
+          onBackToBuilding={() => commitNavigation(INITIAL_SELECTION)}
+        />
+      ) : null}
+
+      {resolved.selection.level === 'apartment' &&
+      resolved.floor &&
+      resolved.apartment ? (
+        <ApartmentViewer
+          floor={resolved.floor}
+          apartment={resolved.apartment}
+          focusHeadingOnMount={shouldFocusHeading}
+          onSelectRoom={(roomId) =>
+            commitNavigation(
+              selectRoom(resolved.floor!.id, resolved.apartment!.id, roomId),
+            )
+          }
+          onBackToFloor={() => commitNavigation(selectFloor(resolved.floor!.id))}
+        />
+      ) : null}
+
+      {resolved.selection.level === 'room' &&
+      resolved.floor &&
+      resolved.apartment &&
+      resolved.room ? (
+        <RoomGallery
+          key={resolved.room.id}
+          apartment={resolved.apartment}
+          room={resolved.room}
+          focusHeadingOnMount={shouldFocusHeading}
+          onBackToApartment={() =>
+            commitNavigation(
+              selectApartment(resolved.floor!.id, resolved.apartment!.id),
+            )
+          }
+        />
+      ) : null}
+    </AppShell>
+  );
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-label="Fictional building overview placeholder">
+  <rect width="1600" height="1000" fill="#f2ede4" />
+  <g stroke="#d5ccbd" stroke-width="1">
+    <line x1="0" y1="250" x2="1600" y2="250" />
+    <line x1="0" y1="500" x2="1600" y2="500" />
+    <line x1="0" y1="750" x2="1600" y2="750" />
+    <line x1="400" y1="0" x2="400" y2="1000" />
+    <line x1="800" y1="0" x2="800" y2="1000" />
+    <line x1="1200" y1="0" x2="1200" y2="1000" />
+  </g>
+  <rect x="460" y="190" width="680" height="580" fill="#e6dfd2" stroke="#6f675b" stroke-width="2" />
+  <line x1="460" y1="383" x2="1140" y2="383" stroke="#8a8173" stroke-width="2" stroke-dasharray="10 6" />
+  <line x1="460" y1="576" x2="1140" y2="576" stroke="#8a8173" stroke-width="2" stroke-dasharray="10 6" />
+  <text x="800" y="295" text-anchor="middle" fill="#4f483e" font-family="system-ui, sans-serif" font-size="24" font-weight="600">LEVEL 03 · PLACEHOLDER</text>
+  <text x="800" y="488" text-anchor="middle" fill="#4f483e" font-family="system-ui, sans-serif" font-size="24" font-weight="600">LEVEL 02 · PLACEHOLDER</text>
+  <text x="800" y="681" text-anchor="middle" fill="#4f483e" font-family="system-ui, sans-serif" font-size="24" font-weight="600">LEVEL 01 · PLACEHOLDER</text>
+  <text x="800" y="920" text-anchor="middle" fill="#595146" font-family="system-ui, sans-serif" font-size="20">Schematic elevation placeholder — awaiting supplied building overview (1600×1000)</text>
+</svg>

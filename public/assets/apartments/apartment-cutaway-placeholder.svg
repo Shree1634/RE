@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-label="Apartment cutaway placeholder">
+  <rect width="1600" height="1000" fill="#eee8de" />
+  <polygon points="800,170 1280,390 800,610 320,390" fill="#e2d9ca" stroke="#6f675b" stroke-width="2.5" />
+  <polygon points="320,390 800,610 800,740 320,520" fill="#d5cbb9" stroke="#6f675b" stroke-width="2" />
+  <polygon points="1280,390 800,610 800,740 1280,520" fill="#cbc0ad" stroke="#6f675b" stroke-width="2" />
+  <polygon points="800,245 1040,355 800,465 560,355" fill="none" stroke="#8c7a5b" stroke-width="2" stroke-dasharray="8 6" />
+  <text x="800" y="910" text-anchor="middle" fill="#595146" font-family="system-ui, sans-serif" font-size="20">Sample schematic volume — no real dimensions or layouts implied (1600×1000)</text>
+</svg>

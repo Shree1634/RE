@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-label="Room gallery placeholder">
+  <rect width="1600" height="1000" fill="#ebe4d9" />
+  <rect x="220" y="180" width="1160" height="620" fill="#dfd6c7" stroke="#6f675b" stroke-width="2" />
+  <line x1="220" y1="800" x2="540" y2="540" stroke="#8a8173" stroke-width="2" />
+  <line x1="1380" y1="800" x2="1060" y2="540" stroke="#8a8173" stroke-width="2" />
+  <rect x="540" y="290" width="520" height="250" fill="#ece5da" stroke="#8a8173" stroke-width="2" />
+  <text x="800" y="910" text-anchor="middle" fill="#595146" font-family="system-ui, sans-serif" font-size="20">Interior photography placeholder — awaiting supplied room gallery media (1600×1000)</text>
+</svg>

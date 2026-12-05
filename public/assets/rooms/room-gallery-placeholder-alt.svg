@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-label="Alternate room angle placeholder">
+  <rect width="1600" height="1000" fill="#e8e1d5" />
+  <rect x="260" y="160" width="1080" height="650" fill="#dcd3c3" stroke="#6f675b" stroke-width="2" />
+  <line x1="260" y1="810" x2="700" y2="520" stroke="#8a8173" stroke-width="2" />
+  <line x1="1340" y1="810" x2="960" y2="520" stroke="#8a8173" stroke-width="2" />
+  <circle cx="800" cy="400" r="110" fill="#ece5da" stroke="#8a8173" stroke-width="2" stroke-dasharray="10 6" />
+  <text x="800" y="910" text-anchor="middle" fill="#595146" font-family="system-ui, sans-serif" font-size="20">Secondary view placeholder — awaiting supplied room photography (1600×1000)</text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Fictional building hero placeholder">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f3efe8" />
+      <stop offset="100%" stop-color="#e5ded2" />
+    </linearGradient>
+    <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M 80 0 L 0 0 0 80" fill="none" stroke="#d4cbbe" stroke-width="1" />
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)" />
+  <rect width="1600" height="900" fill="url(#grid)" opacity="0.55" />
+  <polygon points="800,140 1220,300 1220,660 800,790 380,660 380,300" fill="#ebe4d8" stroke="#7c7366" stroke-width="2" />
+  <polygon points="800,140 1220,300 800,450 380,300" fill="#dfd5c5" stroke="#7c7366" stroke-width="2" />
+  <line x1="800" y1="450" x2="800" y2="790" stroke="#7c7366" stroke-width="2" />
+  <line x1="380" y1="420" x2="800" y2="565" stroke="#9e9486" stroke-width="1.5" stroke-dasharray="8 8" />
+  <line x1="800" y1="565" x2="1220" y2="420" stroke="#9e9486" stroke-width="1.5" stroke-dasharray="8 8" />
+  <line x1="380" y1="540" x2="800" y2="680" stroke="#9e9486" stroke-width="1.5" stroke-dasharray="8 8" />
+  <line x1="800" y1="680" x2="1220" y2="540" stroke="#9e9486" stroke-width="1.5" stroke-dasharray="8 8" />
+  <text x="800" y="848" text-anchor="middle" fill="#4f483e" font-family="system-ui, sans-serif" font-size="20">Fictional architectural concept — replace with supplied hero render (1600×900)</text>
+</svg>

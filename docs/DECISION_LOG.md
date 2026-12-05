@@ -29,5 +29,10 @@ Where floors share the same plan, reuse the same floor/apartment visual asset wh
 Add only when actual equirectangular panorama assets are supplied. Ordinary photos remain ordinary gallery images.
 
 ## ADR-008 — Stack
-**Status:** Proposed baseline  
-React + Vite + TypeScript, SVG overlays, CSS/Tailwind, optional GSAP. Confirm repository constraints before installation.
+**Status:** Accepted for POC v0.1 (Milestone 2 CTO approval)  
+React + Vite + TypeScript, SVG overlays, CSS Modules + CSS custom properties (no Tailwind), Vitest + Testing Library for unit/interaction tests, dependency-free URL hash synchronization, and GSAP deferred until M4 evaluation.
+
+## ADR-009 — Vitest test runner wrapper for Windows sandboxed environments
+**Status:** Accepted (Pre-Milestone 3)  
+On Windows inside sandboxed environments, Vitest's `ensureInstalled('jsdom')` check invokes `isPackageExists` with `process.cwd()` (without a trailing slash), causing `local-pkg`/`mlly` to walk upward to `C:\Users\<user>\package.json` and fail with `EPERM`, exiting with code `1` even when `jsdom` is installed and all tests pass.  
+To avoid adding extra dependencies while keeping `npm test` reliable and cross-platform, `package.json` runs `node scripts/run-vitest.mjs run` with `VITEST_SKIP_INSTALL_CHECKS=1` (`jsdom` remains explicitly declared in `devDependencies`). Direct `npx vitest run` invocations in restricted Windows sandboxes should likewise set `VITEST_SKIP_INSTALL_CHECKS=1`.

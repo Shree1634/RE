@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-label="Floor plan placeholder">
+  <rect width="1600" height="1000" fill="#f0ebe2" />
+  <polygon points="800,150 1320,380 800,610 280,380" fill="#e4dccf" stroke="#6f675b" stroke-width="2.5" />
+  <polygon points="280,380 800,610 800,720 280,490" fill="#d7cebf" stroke="#6f675b" stroke-width="2" />
+  <polygon points="1320,380 800,610 800,720 1320,490" fill="#cfc5b4" stroke="#6f675b" stroke-width="2" />
+  <line x1="540" y1="265" x2="1060" y2="495" stroke="#8a8173" stroke-width="2" stroke-dasharray="10 8" />
+  <line x1="1060" y1="265" x2="540" y2="495" stroke="#8a8173" stroke-width="2" stroke-dasharray="10 8" />
+  <text x="800" y="910" text-anchor="middle" fill="#595146" font-family="system-ui, sans-serif" font-size="20">Non-final floor schematic — SVG apartment hotspots will be mapped in M3 (1600×1000)</text>
+</svg>

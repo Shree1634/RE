@@ -1,0 +1,118 @@
+.heroBand {
+  background-color: var(--color-bg-stage-dark);
+  color: var(--color-ink-inverse);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.heroInner {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-8);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+  align-items: center;
+}
+
+.heroContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.heroEyebrow {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e4cbb7;
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: var(--text-display);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--color-ink-inverse);
+}
+
+.heroTitle:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.heroSubtitle {
+  margin: 0;
+  font-size: var(--text-h2);
+  color: #dfd8cd;
+  font-weight: 500;
+}
+
+.heroSummary {
+  margin: 0;
+  max-width: 56ch;
+  font-size: var(--text-body);
+  line-height: 1.55;
+  color: #d3cbc0;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.heroCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-md);
+  background-color: var(--color-accent);
+  color: var(--color-ink-inverse);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.heroCta:hover {
+  background-color: var(--color-accent-hover);
+}
+
+.heroMedia {
+  min-width: 0;
+}
+
+.videoFrame {
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: var(--color-bg-stage-dark);
+}
+
+.videoElement {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.videoCaptionNote {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: #c5bdb1;
+}
+
+@media (min-width: 960px) {
+  .heroInner {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-6) var(--space-10);
+  }
+}

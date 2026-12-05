@@ -1,0 +1,160 @@
+export type Point = {
+  x: number;
+  y: number;
+};
+
+export type SvgViewBox = {
+  minX: number;
+  minY: number;
+  width: number;
+  height: number;
+  /** Exact SVG viewBox attribute string matching source pixel dimensions, e.g. "0 0 1600 1000". */
+  value: string;
+};
+
+export type AssetRole =
+  | 'building-hero'
+  | 'building-overview'
+  | 'floor-overview'
+  | 'apartment-isometric'
+  | 'room-gallery'
+  | 'intro-video-poster'
+  | 'room-panorama';
+
+export type ImageAsset = {
+  id: string;
+  src: string;
+  srcSet?: string;
+  sizes?: string;
+  alt: string;
+  width: number;
+  height: number;
+  svgViewBox: SvgViewBox;
+  role: AssetRole;
+  isPlaceholder: boolean;
+  caption?: string;
+};
+
+export type VideoAsset = {
+  id: string;
+  src: string;
+  mimeType?: 'video/mp4' | 'video/webm';
+  poster: ImageAsset;
+  alt: string;
+  isPlaceholder: boolean;
+  mutedByDefault: true;
+};
+
+export type Hotspot = {
+  id: string;
+  label: string;
+  points: Point[];
+  /** Distinguishes non-final placeholder geometry from geometry mapped to final renders. */
+  isSampleGeometry: boolean;
+};
+
+export type GalleryAsset = ImageAsset & {
+  kind: 'image' | 'panorama';
+};
+
+export type RoomTemplate = {
+  id: string;
+  name: string;
+  summary?: string;
+  hotspot: Hotspot;
+  gallery: GalleryAsset[];
+};
+
+export type ApartmentLayoutTemplate = {
+  id: string;
+  code: string;
+  label: string;
+  isometricAsset: ImageAsset;
+  rooms: RoomTemplate[];
+};
+
+export type FloorPlanTemplate = {
+  id: string;
+  code: string;
+  label: string;
+  overviewAsset: ImageAsset;
+  apartmentSlots: Array<{
+    slotId: string;
+    defaultLabel: string;
+    layoutType?: string;
+    hotspot: Hotspot;
+    apartmentLayoutId: string;
+  }>;
+};
+
+export type Room = {
+  id: string;
+  name: string;
+  summary?: string;
+  templateId?: string;
+  hotspot: Hotspot;
+  gallery: GalleryAsset[];
+};
+
+export type Apartment = {
+  id: string;
+  label: string;
+  layoutType?: string;
+  layoutTemplateId?: string;
+  isometricAsset: ImageAsset;
+  hotspot: Hotspot;
+  rooms: Room[];
+};
+
+export type Floor = {
+  id: string;
+  label: string;
+  shortLabel: string;
+  planTemplateId?: string;
+  overviewAsset: ImageAsset;
+  apartments: Apartment[];
+};
+
+export type Building = {
+  id: string;
+  name: string;
+  subtitle: string;
+  summary: string;
+  isDemo: true;
+  demoNotice: string;
+  heroAsset: ImageAsset;
+  overviewAsset: ImageAsset;
+  introVideo?: VideoAsset;
+  floorPlanTemplates?: Record<string, FloorPlanTemplate>;
+  apartmentLayoutTemplates?: Record<string, ApartmentLayoutTemplate>;
+  floors: Floor[];
+};
+
+export type ExplorationLevel = 'building' | 'floor' | 'apartment' | 'room';
+
+export type ExplorationSelection = {
+  level: ExplorationLevel;
+  floorId: string | null;
+  apartmentId: string | null;
+  roomId: string | null;
+};
+
+export type ResolvedExploration = {
+  selection: ExplorationSelection;
+  floor: Floor | null;
+  apartment: Apartment | null;
+  room: Room | null;
+  fellBackFromInvalidHash: boolean;
+};
+
+export function createSvgViewBox(width: number, height: number): SvgViewBox {
+  const safeWidth = Math.max(1, Math.round(width));
+  const safeHeight = Math.max(1, Math.round(height));
+  return {
+    minX: 0,
+    minY: 0,
+    width: safeWidth,
+    height: safeHeight,
+    value: `0 0 ${safeWidth} ${safeHeight}`,
+  };
+}
