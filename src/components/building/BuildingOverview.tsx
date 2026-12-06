@@ -15,7 +15,9 @@ type BuildingOverviewProps = {
   debugMode: boolean;
   focusHeadingOnMount?: boolean;
   initialStage?: 'intro' | 'stage-two';
+  initialReducedMotionOptIn?: boolean;
   introScrollSpanSvh?: number;
+  onOptInCinematic?: () => void;
   onReplayIntro?: () => void;
   onSelectFloor: (floorId: string) => void;
 };
@@ -25,7 +27,9 @@ export function BuildingOverview({
   debugMode,
   focusHeadingOnMount = false,
   initialStage = 'intro',
+  initialReducedMotionOptIn = false,
   introScrollSpanSvh = DEFAULT_INTRO_SCROLL_SPAN_SVH,
+  onOptInCinematic,
   onReplayIntro,
   onSelectFloor,
 }: BuildingOverviewProps) {
@@ -50,7 +54,9 @@ export function BuildingOverview({
 
   const {
     shouldUseVideo,
+    scrubMode,
     prefersReducedMotion,
+    reducedMotionOptIn,
     videoReady,
     videoFailed,
     videoSlowLoad,
@@ -64,6 +70,7 @@ export function BuildingOverview({
     handleVideoError,
     handleSkipIntro,
     handleReplayIntro,
+    handleOptInReducedMotion,
   } = useScrollScrubVideo({
     runwayRef,
     stickyRef: stickyWorkspaceRef,
@@ -71,8 +78,10 @@ export function BuildingOverview({
     hasVideoSrc: hasIntroVideoSrc,
     videoSrc: introVideo?.src,
     initialStage,
+    initialReducedMotionOptIn,
     enableDebugTelemetry: showScrubInspector,
     onReplayIntro,
+    onReducedMotionOptIn: onOptInCinematic,
   });
 
   useEffect(() => {
@@ -155,9 +164,19 @@ export function BuildingOverview({
     setHeroView(nextView);
   };
 
+  const handlePlayCinematicIntroClick = () => {
+    setActiveFloorId(null);
+    setHeroView('overview');
+    pendingFocusStageRef.current = 'intro';
+    handleOptInReducedMotion();
+  };
+
   const posterAsset = introVideo?.poster ?? building.entranceAsset ?? building.heroAsset;
   const staticStageAsset =
-    prefersReducedMotion && heroView === 'entrance' && building.entranceAsset
+    prefersReducedMotion &&
+    !reducedMotionOptIn &&
+    heroView === 'entrance' &&
+    building.entranceAsset
       ? building.entranceAsset
       : building.overviewAsset;
   const isShowingInteractiveAerial =
@@ -444,7 +463,23 @@ export function BuildingOverview({
                     </div>
                   ) : null}
 
+                  {scrubMode === 'reduced-motion-bypass' && heroView === 'overview' ? (
+                    <div className={styles.optInSection}>
+                      <button
+                        type="button"
+                        className={`${layoutStyles.secondaryButton} ${styles.secondaryControl}`}
+                        onClick={handlePlayCinematicIntroClick}
+                      >
+                        Play Cinematic Introduction
+                      </button>
+                      <p className={styles.optInNote}>
+                        Reduced motion is enabled in your system preferences. Selecting this activates scroll-controlled entrance motion without autoplay.
+                      </p>
+                    </div>
+                  ) : null}
+
                   {prefersReducedMotion &&
+                  scrubMode === 'video-unavailable' &&
                   building.entranceAsset &&
                   heroView === 'overview' ? (
                     <button

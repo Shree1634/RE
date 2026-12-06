@@ -227,6 +227,20 @@
   color: var(--color-ink-muted);
 }
 
+.optInSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+
+.optInNote {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--color-ink-secondary);
+}
+
 @media (min-width: 960px) {
   .workspaceGrid {
     top: var(--header-h-desktop);

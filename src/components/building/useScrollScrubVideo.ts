@@ -7,7 +7,17 @@ import {
   type RefObject,
 } from 'react';
 
+export type ScrollScrubMode =
+  | 'scroll-scrubbing-active'
+  | 'reduced-motion-bypass'
+  | 'video-loading'
+  | 'video-unavailable';
+
 export type ScrollScrubTelemetry = {
+  mode: ScrollScrubMode;
+  videoMounted: boolean;
+  prefersReducedMotion: boolean;
+  reducedMotionOptIn: boolean;
   runwayProgress: number;
   scrollProgressPercent: number;
   targetTimeSec: number;
@@ -35,6 +45,7 @@ export type UseScrollScrubVideoOptions = {
   /** Changing videoSrc resets ready/failed states cleanly when reusing the hook across sources. */
   videoSrc?: string;
   initialStage: 'intro' | 'stage-two';
+  initialReducedMotionOptIn?: boolean;
   thresholds?: {
     enter?: number;
     exit?: number;
@@ -48,6 +59,7 @@ export type UseScrollScrubVideoOptions = {
   enableDebugTelemetry?: boolean;
   onStageTwoEntered?: () => void;
   onReplayIntro?: () => void;
+  onReducedMotionOptIn?: () => void;
 };
 
 type NetworkInfoLike = {
@@ -125,12 +137,14 @@ export function useScrollScrubVideo({
   hasVideoSrc,
   videoSrc,
   initialStage,
+  initialReducedMotionOptIn = false,
   thresholds,
   seek,
   slowLoadThresholdMs = DEFAULT_SLOW_VIDEO_THRESHOLD_MS,
   enableDebugTelemetry = false,
   onStageTwoEntered,
   onReplayIntro,
+  onReducedMotionOptIn,
 }: UseScrollScrubVideoOptions) {
   const enterThreshold = thresholds?.enter ?? DEFAULT_STAGE_TWO_ENTER_THRESHOLD;
   const exitThreshold = thresholds?.exit ?? DEFAULT_STAGE_TWO_EXIT_THRESHOLD;
@@ -142,13 +156,25 @@ export function useScrollScrubVideo({
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(
     readPrefersReducedMotion,
   );
+  const [reducedMotionOptIn, setReducedMotionOptIn] = useState<boolean>(
+    initialReducedMotionOptIn,
+  );
   const [isConstrainedNetwork] = useState<boolean>(readIsConstrainedConnection);
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [videoSlowLoad, setVideoSlowLoad] = useState(false);
 
+  const isReducedMotionBypassed = prefersReducedMotion && !reducedMotionOptIn;
   const shouldUseVideo =
-    hasVideoSrc && !videoFailed && !prefersReducedMotion && !isConstrainedNetwork;
+    hasVideoSrc && !videoFailed && !isReducedMotionBypassed && !isConstrainedNetwork;
+  const scrubMode: ScrollScrubMode =
+    !hasVideoSrc || videoFailed || isConstrainedNetwork
+      ? 'video-unavailable'
+      : isReducedMotionBypassed
+        ? 'reduced-motion-bypass'
+        : videoReady
+          ? 'scroll-scrubbing-active'
+          : 'video-loading';
 
   const [isStageTwo, setIsStageTwo] = useState<boolean>(
     () => initialStage === 'stage-two' || !shouldUseVideo,
@@ -195,22 +221,30 @@ export function useScrollScrubVideo({
     if (!collectTelemetry) {
       return;
     }
-    const video = videoRef.current;
+    const video = shouldUseVideo ? videoRef.current : null;
     const durationSec = readDuration(video);
-    const { startY, scrollSpan } = runwayMetricsRef.current;
-    const rawProgress = progressRef.current;
+    const { startY, scrollSpan } = shouldUseVideo
+      ? runwayMetricsRef.current
+      : { startY: 0, scrollSpan: 0 };
+    const rawProgress = shouldUseVideo ? progressRef.current : 1;
     setScrubTelemetry({
+      mode: scrubMode,
+      videoMounted: shouldUseVideo,
+      prefersReducedMotion,
+      reducedMotionOptIn,
       runwayProgress: Math.round(rawProgress * 1000) / 1000,
       scrollProgressPercent: Math.round(rawProgress * 100),
-      targetTimeSec: Math.round(latestTargetTimeRef.current * 1000) / 1000,
+      targetTimeSec: shouldUseVideo
+        ? Math.round(latestTargetTimeRef.current * 1000) / 1000
+        : 0,
       currentTimeSec:
         video && Number.isFinite(video.currentTime)
           ? Math.round(video.currentTime * 1000) / 1000
           : 0,
       durationSec: Math.round(durationSec * 1000) / 1000,
-      isSeeking: Boolean(isSeekingRef.current || video?.seeking),
+      isSeeking: Boolean(shouldUseVideo && (isSeekingRef.current || video?.seeking)),
       pendingSeekTimeSec:
-        pendingSeekTimeRef.current !== null
+        shouldUseVideo && pendingSeekTimeRef.current !== null
           ? Math.round(pendingSeekTimeRef.current * 1000) / 1000
           : null,
       startY: Math.round(startY),
@@ -218,7 +252,14 @@ export function useScrollScrubVideo({
       scrollY: typeof window !== 'undefined' ? Math.round(window.scrollY) : 0,
       readyState: video?.readyState ?? 0,
     });
-  }, [collectTelemetry, videoRef]);
+  }, [
+    collectTelemetry,
+    prefersReducedMotion,
+    reducedMotionOptIn,
+    scrubMode,
+    shouldUseVideo,
+    videoRef,
+  ]);
 
   useEffect(() => {
     if (!collectTelemetry) {
@@ -226,7 +267,7 @@ export function useScrollScrubVideo({
       return;
     }
     emitTelemetry();
-  }, [collectTelemetry, emitTelemetry, isStageTwo, videoReady]);
+  }, [collectTelemetry, emitTelemetry, isStageTwo, scrubMode, shouldUseVideo, videoReady]);
 
   const clearSeekWatchdog = useCallback(() => {
     if (seekWatchdogRef.current !== null) {
@@ -286,6 +327,7 @@ export function useScrollScrubVideo({
       if (mq.matches) {
         clearAsyncSchedulers();
         restoreLockUntilRef.current = 0;
+        setReducedMotionOptIn(false);
         isStageTwoRef.current = true;
         progressRef.current = 1;
         setIsStageTwo(true);
@@ -808,9 +850,37 @@ export function useScrollScrubVideo({
     shouldUseVideo,
   ]);
 
+  const handleOptInReducedMotion = useCallback(() => {
+    if (!hasVideoSrc || videoFailed || isConstrainedNetwork) {
+      return;
+    }
+    clearAsyncSchedulers();
+    restoreLockUntilRef.current = 0;
+    wasStageTwoReturnRef.current = false;
+    setReducedMotionOptIn(true);
+    isStageTwoRef.current = false;
+    progressRef.current = 0;
+    latestTargetTimeRef.current = 0;
+    setIsStageTwo(false);
+    setProgress(0);
+    onReducedMotionOptIn?.();
+
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  }, [
+    clearAsyncSchedulers,
+    hasVideoSrc,
+    isConstrainedNetwork,
+    onReducedMotionOptIn,
+    videoFailed,
+  ]);
+
   return {
     shouldUseVideo,
+    scrubMode,
     prefersReducedMotion,
+    reducedMotionOptIn,
     videoReady,
     videoFailed,
     videoSlowLoad,
@@ -825,5 +895,6 @@ export function useScrollScrubVideo({
     handleVideoError,
     handleSkipIntro,
     handleReplayIntro,
+    handleOptInReducedMotion,
   };
 }

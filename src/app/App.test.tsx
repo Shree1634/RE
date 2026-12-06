@@ -331,23 +331,94 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     ).toBeInTheDocument();
   });
 
-  it('renders interactive Stage Two immediately when prefers-reduced-motion is enabled', async () => {
+  it('renders interactive Stage Two immediately when prefers-reduced-motion is enabled and allows opting into scroll-controlled intro', async () => {
     const user = userEvent.setup();
     mockMatchMedia(true);
-    render(<App />);
+    const { container } = render(<App />);
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
+    expect(container.querySelector('video')).toBeNull();
     expect(
       screen.queryByRole('button', { name: /Skip Intro — Select Floor/i }),
     ).not.toBeInTheDocument();
 
+    // Dev Scrub Inspector explains reduced-motion bypass cleanly instead of misleading 0.000s values
+    await user.click(screen.getByRole('button', { name: /Hotspot Debug: Off/i }));
+    const inspector = screen.getByRole('region', {
+      name: 'Development scroll scrub inspector',
+    });
+    expect(within(inspector).getByText(/Mode: Reduced-motion bypass/i)).toBeInTheDocument();
+    expect(within(inspector).getByText(/^UNMOUNTED$/)).toBeInTheDocument();
+    expect(within(inspector).getByText('0px (video unmounted)')).toBeInTheDocument();
+
+    // Explicit opt-in "Play Cinematic Introduction" enters paused Stage One with no autoplay
+    const optInBtn = screen.getByRole('button', {
+      name: 'Play Cinematic Introduction',
+    });
+    expect(screen.getByText(/activates scroll-controlled entrance motion without autoplay/i)).toBeInTheDocument();
+
+    await user.click(optInBtn);
+    const introHeading = screen.getByRole('heading', {
+      level: 1,
+      name: 'Architectural Approach',
+    });
+    expect(introHeading).toBeInTheDocument();
+    const video = container.querySelector('video') as HTMLVideoElement | null;
+    expect(video).not.toBeNull();
+    expect(video).not.toHaveAttribute('autoplay');
+    expect(video!.paused).toBe(true);
+    expect(within(inspector).getByText(/Mode: Video loading/i)).toBeInTheDocument();
+
+    await act(async () => {
+      await new Promise((r) => window.requestAnimationFrame(() => r(undefined)));
+    });
+    expect(introHeading).toHaveFocus();
+
+    // Loaded metadata transitions mode to Scroll-scrubbing active
+    Object.defineProperty(video!, 'duration', { configurable: true, value: 7.833333 });
+    Object.defineProperty(video!, 'readyState', { configurable: true, value: 4 });
+    fireEvent.loadedData(video!);
+    expect(within(inspector).getByText(/Mode: Scroll-scrubbing active/i)).toBeInTheDocument();
+
+    // Skip Intro -> Stage Two retains Replay & deeper exploration navigation restores Stage Two
+    await user.click(
+      screen.getByRole('button', { name: /Skip Intro — Select Floor/i }),
+    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Replay Approach/i }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: /Level 01 — Atrium Wing Residential Plate/i }),
+    );
+    expect(window.location.hash).toBe('#/floor/floor-01');
+    const nav = screen.getByRole('navigation', { name: 'Exploration path' });
+    await user.click(within(nav).getByRole('button', { name: 'Aurelia Residence' }));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Replay Approach/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('offers static View Entrance Approach fallback under reduced motion when video is unavailable', async () => {
+    const user = userEvent.setup();
+    mockMatchMedia(true);
+    const buildingWithoutVideo = {
+      ...DEMO_BUILDING,
+      introVideo: undefined,
+    };
+    render(<App building={buildingWithoutVideo} />);
+
     const viewEntranceBtn = screen.getByRole('button', {
       name: 'View Entrance Approach',
     });
-    expect(viewEntranceBtn).toBeInTheDocument();
-
     await user.click(viewEntranceBtn);
     const entranceHeading = screen.getByRole('heading', {
       level: 1,

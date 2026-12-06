@@ -65,6 +65,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
   const [buildingEntryMode, setBuildingEntryMode] = useState<'intro' | 'stage-two'>(
     'intro',
   );
+  const [cinematicOptIn, setCinematicOptIn] = useState(false);
 
   const debugToolsAvailable = HOTSPOT_DEBUG_BUILD_ENABLED;
 
@@ -209,6 +210,8 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
             debugMode={activeDebugMode}
             focusHeadingOnMount={shouldFocusHeading}
             initialStage={buildingEntryMode}
+            initialReducedMotionOptIn={cinematicOptIn}
+            onOptInCinematic={() => setCinematicOptIn(true)}
             onReplayIntro={() => setBuildingEntryMode('intro')}
             onSelectFloor={(floorId) => commitNavigation(selectFloor(floorId))}
           />

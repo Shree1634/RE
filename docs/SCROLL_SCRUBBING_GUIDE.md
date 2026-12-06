@@ -98,7 +98,7 @@ Longer runways map the same video duration (`7.833 s` / `188` frames) over more 
 
 ## 7. Reduced-Motion, Network & Fallback Behavior
 
-- **`prefers-reduced-motion: reduce`:** Measured synchronously at initialization and monitored via `matchMedia` `change` events. Collapses runway span to `0px`, skips video rendering completely, and mounts interactive Stage Two immediately.
+- **`prefers-reduced-motion: reduce`:** Measured synchronously at initialization and monitored via `matchMedia` `change` events. Collapses runway span to `0px`, skips video rendering cleanly (`scrubMode: 'reduced-motion-bypass'`), and mounts interactive Stage Two immediately. An explicit opt-in (`handleOptInReducedMotion`) allows reduced-motion visitors who choose `"Play Cinematic Introduction"` to enter the paused, scroll-controlled intro without changing the accessible default or enabling autoplay.
 - **Data-saver / Slow 2G (`saveData`, `slow-2g`, `2g`):** Automatically bypasses large MP4 loading and enters Stage Two directly.
 - **Slow buffering & failure:** If `loadeddata` has not completed past `slowLoadThresholdMs` (`4000 ms`), exposes a non-blocking status notice (`videoSlowLoad`) while keeping `Skip Intro` instant. On `<source>`/`<video>` `error`, releases the decoder cleanly and falls back to static interactive Stage Two.
 - **Navigation restoration:** External callers pass `initialStage="stage-two"` when returning via browser Back or internal breadcrumbs (`history.scrollRestoration = 'manual'`), jumping straight to `startY + scrollSpan` with a brief (`450 ms`) post-hash restoration lock cleared immediately by `wheel`, `touchstart`, or `keydown`.
