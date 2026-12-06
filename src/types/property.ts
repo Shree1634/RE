@@ -52,7 +52,10 @@ export type ImageAsset = {
 export type VideoAsset = {
   id: string;
   src: string;
+  scrubSrc?: string;
   mimeType?: 'video/mp4' | 'video/webm';
+  width?: number;
+  height?: number;
   poster: ImageAsset;
   alt: string;
   isPlaceholder: boolean;
@@ -63,6 +66,10 @@ export type Hotspot = {
   id: string;
   label: string;
   points: Point[];
+  /** Optional multi-polygon parts for split zones (e.g., Floor 01 wings flanking central atrium). */
+  polygons?: Point[][];
+  /** Optional explicit resting/active pill anchor in viewBox coordinates. */
+  labelAnchor?: Point;
   /** Distinguishes non-final placeholder geometry from geometry mapped to final renders. */
   isSampleGeometry: boolean;
 };
@@ -126,6 +133,7 @@ export type Floor = {
   shortLabel: string;
   planTemplateId?: string;
   overviewAsset: ImageAsset;
+  hotspot?: Hotspot;
   apartments: Apartment[];
 };
 

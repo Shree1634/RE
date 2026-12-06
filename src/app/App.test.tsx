@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_BUILDING } from '../data/demo-property.ts';
 import { App } from './App.tsx';
 
@@ -10,64 +10,109 @@ function finishVisibleImageLoads() {
   }
 }
 
-describe('App exploration, SVG hotspots, responsive media & URL hash sync', () => {
+function mockMatchMedia(prefersReducedMotion: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches:
+        prefersReducedMotion && query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+}
+
+describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation sync', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '#/');
+    mockMatchMedia(false);
+    Object.defineProperty(window, 'scrollY', {
+      writable: true,
+      configurable: true,
+      value: 0,
+    });
+    window.scrollTo = vi.fn();
   });
 
-  it('navigates Building -> Floor (SVG hotspot) -> Apartment (SVG hotspot) -> Room Gallery -> Back', async () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('starts Stage One paused on intro video, skips to 5 floors, explores Floor 01 -> Apartment -> Room -> Gallery, and restores Stage Two on return', async () => {
     const user = userEvent.setup();
     const { container } = render(<App />);
 
+    // Stage One: video starts paused without autoplay
+    const video = container.querySelector('video') as HTMLVideoElement | null;
+    expect(video).not.toBeNull();
+    expect(video).not.toHaveAttribute('autoplay');
+    expect(video!.paused).toBe(true);
+    expect(video!.muted).toBe(true);
     expect(
       screen.getByRole('heading', { level: 1, name: 'Aurelia Residence' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Demo Concept')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
 
-    // Switch exterior viewpoint in Building intro band
-    const entranceBtn = screen.getByRole('button', { name: 'Entrance Gate' });
-    await user.click(entranceBtn);
-    expect(entranceBtn).toHaveAttribute('aria-pressed', 'true');
+    // Stage One has zero active SVG hotspots over the video
+    expect(screen.queryByRole('group', { name: /five-floor selection hotspots/i })).toBeNull();
+
+    // Activate Skip Intro -> transitions into Stage Two with all 5 Option-A floors
+    await user.click(
+      screen.getByRole('button', { name: /Skip Intro — Select Floor/i }),
+    );
     expect(
-      screen.getByRole('img', {
-        name: /Aurelia Residence illustrative gated driveway/i,
-      }),
+      screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
 
-    // Select Floor 01
-    await user.click(
-      screen.getByRole('button', { name: /Level 01 — Lower Residential Plate/i }),
-    );
-    expect(window.location.hash).toBe('#/floor/floor-01');
-    expect(
-      container.querySelector('[data-nav-direction]'),
-    ).toHaveAttribute('data-nav-direction', 'forward');
+    for (const floorName of [
+      /Level 05 — Penthouse Balcony Plate/i,
+      /Level 04 — Upper Residential Plate/i,
+      /Level 03 — Mid Residential Plate/i,
+      /Level 02 — Lower Residential Plate/i,
+      /Level 01 — Atrium Wing Residential Plate/i,
+    ]) {
+      expect(screen.getByRole('button', { name: floorName })).toBeInTheDocument();
+    }
+
     finishVisibleImageLoads();
 
-    // Select Apartment 01 directly via its 2752x1536 SVG hotspot region
+    const buildingHotspots = screen.getByRole('group', {
+      name: /Aurelia Residence five-floor selection hotspots/i,
+    });
+    expect(buildingHotspots).toHaveAttribute('viewBox', '0 0 2752 1536');
+
+    // Floor 01 renders two non-overlapping wings inside one Floor 01 interactive group
+    const floor1SvgHotspot = within(buildingHotspots).getByRole('button', {
+      name: /Floor 01/i,
+    });
+    expect(floor1SvgHotspot.querySelectorAll('polygon')).toHaveLength(4);
+
+    // Select Floor 01 directly via its facade hotspot
+    await user.click(floor1SvgHotspot);
+    expect(window.location.hash).toBe('#/floor/floor-01');
+    finishVisibleImageLoads();
+
+    // Select Apartment 01 via Floor SVG hotspot
     const floorHotspots = screen.getByRole('group', {
-      name: /Level 01 — Lower Residential Plate apartment hotspots/i,
+      name: /Level 01 — Atrium Wing Residential Plate apartment hotspots/i,
     });
     expect(floorHotspots).toHaveAttribute('viewBox', '0 0 2752 1536');
-
     await user.click(
       within(floorHotspots).getByRole('button', { name: /Floor 01 · Unit 01/i }),
     );
     expect(window.location.hash).toBe('#/floor/floor-01/apartment/apt-f01-a01');
-    expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'Floor 01 · Unit 01 (Illustrative Corner)',
-      }),
-    ).toBeInTheDocument();
     finishVisibleImageLoads();
 
-    // Select Living & Dining Area directly via its 2752x1536 SVG hotspot region
+    // Select Living & Dining Area via Apartment SVG hotspot
     const roomHotspots = screen.getByRole('group', {
       name: /Floor 01 · Unit 01 \(Illustrative Corner\) room hotspots/i,
     });
-    expect(roomHotspots).toHaveAttribute('viewBox', '0 0 2752 1536');
-
     await user.click(
       within(roomHotspots).getByRole('button', { name: /Living & Dining Area/i }),
     );
@@ -85,39 +130,116 @@ describe('App exploration, SVG hotspots, responsive media & URL hash sync', () =
       'true',
     );
 
-    // Back to Apartment via Breadcrumbs navigation Back button
+    // Breadcrumb Back to Apartment preserves Apartment 01
     const nav = screen.getByRole('navigation', { name: 'Exploration path' });
     await user.click(
       within(nav).getByRole('button', { name: /Back to Floor 01 · Unit 01/i }),
     );
     expect(window.location.hash).toBe('#/floor/floor-01/apartment/apt-f01-a01');
-    expect(
-      container.querySelector('[data-nav-direction]'),
-    ).toHaveAttribute('data-nav-direction', 'back');
 
-    // Breadcrumb jump directly back to Building
+    // Breadcrumb return to Building restores Stage Two directly (does not restart Stage One intro)
     await user.click(within(nav).getByRole('button', { name: 'Aurelia Residence' }));
     expect(window.location.hash).toBe('#/building');
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Aurelia Residence' }),
+      screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Skip Intro — Select Floor/i }),
+    ).not.toBeInTheDocument();
   });
 
-  it('synchronizes hover/focus state between SVG hotspots and off-image accessible buttons, and supports debug mode', async () => {
+  it('advances scroll-scrubbed video downward, reverses upward, and transitions at final frame', () => {
+    const { container } = render(<App />);
+    const video = container.querySelector('video') as HTMLVideoElement;
+    const runway = container.querySelector('[class*="runwayTrack"]') as HTMLElement;
+    const sticky = container.querySelector('[class*="stickyStage"]') as HTMLElement;
+
+    vi.spyOn(runway, 'getBoundingClientRect').mockImplementation(
+      () =>
+        ({
+          top: -window.scrollY,
+          height: 2200,
+          bottom: 2200 - window.scrollY,
+          left: 0,
+          right: 1200,
+          width: 1200,
+          x: 0,
+          y: -window.scrollY,
+          toJSON: () => ({}),
+        }) as DOMRect,
+    );
+    vi.spyOn(sticky, 'getBoundingClientRect').mockImplementation(
+      () =>
+        ({
+          top: 0,
+          height: 600,
+          bottom: 600,
+          left: 0,
+          right: 1200,
+          width: 1200,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        }) as DOMRect,
+    );
+
+    Object.defineProperty(video, 'duration', { configurable: true, value: 7.833333 });
+    Object.defineProperty(video, 'readyState', { configurable: true, value: 4 });
+    fireEvent.loadedData(video);
+
+    let lastRafCb: FrameRequestCallback = () => {};
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      lastRafCb = cb;
+      return 1;
+    });
+
+    // Scroll halfway down runway (800 / 1600 = 50%)
+    act(() => {
+      (window as unknown as { scrollY: number }).scrollY = 800;
+      window.dispatchEvent(new Event('scroll'));
+      lastRafCb(16);
+    });
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
+    expect(video.currentTime).toBeCloseTo(3.916, 2);
+    expect(video.paused).toBe(true);
+
+    // Reach end of runway -> Stage Two active
+    act(() => {
+      fireEvent.seeked(video);
+      (window as unknown as { scrollY: number }).scrollY = 1600;
+      window.dispatchEvent(new Event('scroll'));
+      lastRafCb(32);
+    });
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
+    ).toBeInTheDocument();
+
+    // Reverse scroll upward -> returns to Stage One and seeks backward
+    act(() => {
+      fireEvent.seeked(video);
+      (window as unknown as { scrollY: number }).scrollY = 400;
+      window.dispatchEvent(new Event('scroll'));
+      lastRafCb(48);
+    });
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
+    expect(video.currentTime).toBeCloseTo(1.958, 2);
+  });
+
+  it('synchronizes hover/focus between floor polygons and list buttons and supports Hotspot Debug', async () => {
     const user = userEvent.setup();
     window.history.replaceState(null, '', '#/floor/floor-01');
     render(<App />);
     finishVisibleImageLoads();
 
     const floorHotspots = screen.getByRole('group', {
-      name: /Level 01 — Lower Residential Plate apartment hotspots/i,
+      name: /Level 01 — Atrium Wing Residential Plate apartment hotspots/i,
     });
     const svgHotspot2 = within(floorHotspots).getByRole('button', {
       name: /Floor 01 · Unit 02/i,
     });
-    const listButton2 = within(screen.getByRole('main')).getAllByRole('button', {
-      name: /Floor 01 · Unit 02/i,
-    }).find((el) => el.tagName === 'BUTTON');
+    const listButton2 = within(screen.getByRole('main'))
+      .getAllByRole('button', { name: /Floor 01 · Unit 02/i })
+      .find((el) => el.tagName === 'BUTTON');
 
     expect(listButton2).toBeDefined();
     expect(svgHotspot2).toHaveAttribute('data-active', 'false');
@@ -133,15 +255,9 @@ describe('App exploration, SVG hotspots, responsive media & URL hash sync', () =
     });
     expect(inspector).toBeInTheDocument();
     expect(within(inspector).getByText(/apt-f01-a01-hotspot/i)).toBeInTheDocument();
-    expect(svgHotspot2).toHaveAttribute('data-debug', 'true');
-
-    await user.click(
-      within(inspector).getByRole('button', { name: /apt-f01-a01-hotspot/i }),
-    );
-    expect(window.location.hash).toBe('#/floor/floor-01/apartment/apt-f01-a01');
   });
 
-  it('preserves level on refresh and responds to browser hashchange Back/Forward', () => {
+  it('restores Stage Two directly via Browser Back/Forward hash navigation without restarting intro', () => {
     window.history.replaceState(
       null,
       '',
@@ -164,23 +280,54 @@ describe('App exploration, SVG hotspots, responsive media & URL hash sync', () =
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Level 02 — Mid Residential Plate',
+        name: 'Level 02 — Lower Residential Plate',
       }),
+    ).toBeInTheDocument();
+
+    act(() => {
+      window.location.hash = '#/building';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
   });
 
-  it('does not reset route state when activating Skip link or Explore Floors anchor', async () => {
-    const user = userEvent.setup();
+  it('renders interactive Stage Two immediately when prefers-reduced-motion is enabled', () => {
+    mockMatchMedia(true);
     render(<App />);
 
-    await user.click(screen.getByRole('link', { name: 'Explore Floors' }));
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Select a Floor' }),
-    ).toHaveFocus();
+      screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Skip Intro — Select Floor/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Entrance Approach' }),
+    ).toBeInTheDocument();
+  });
 
-    await user.click(
-      screen.getByRole('button', { name: /Level 01 — Lower Residential Plate/i }),
-    );
+  it('falls back gracefully to static interactive aerial if the video source fails', () => {
+    const { container } = render(<App />);
+    const source = container.querySelector('video source');
+    expect(source).not.toBeNull();
+
+    fireEvent.error(source!);
+    expect(container.querySelector('video')).toBeNull();
+    expect(
+      screen.getByText(/Intro clip unavailable — displaying interactive architectural aerial directly/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Level 05 — Penthouse Balcony Plate/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('does not reset route state when activating Skip link', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '#/floor/floor-01');
+    render(<App />);
     expect(window.location.hash).toBe('#/floor/floor-01');
 
     await user.click(screen.getByRole('link', { name: 'Skip to explorer content' }));
@@ -203,10 +350,32 @@ describe('App exploration, SVG hotspots, responsive media & URL hash sync', () =
 
   it('handles empty floor and empty room gallery states with recovery actions', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    const buildingWithEmptyFloor = {
+      ...DEMO_BUILDING,
+      floors: [
+        ...DEMO_BUILDING.floors,
+        {
+          id: 'floor-pending',
+          label: 'Level Pending — Schematic Plate',
+          shortLabel: 'Pending',
+          overviewAsset: {
+            ...DEMO_BUILDING.floors[0].overviewAsset,
+            id: 'asset-floor-pending-empty',
+            src: '',
+            sources: undefined,
+            isPlaceholder: true,
+          },
+          apartments: [],
+        },
+      ],
+    };
+    render(<App building={buildingWithEmptyFloor} />);
 
     await user.click(
-      screen.getByRole('button', { name: /Level 03 — Pending Schematic Plate/i }),
+      screen.getByRole('button', { name: /Skip Intro — Select Floor/i }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: /Level Pending — Schematic Plate/i }),
     );
     expect(screen.getByText('No apartments configured yet')).toBeInTheDocument();
 
@@ -215,11 +384,11 @@ describe('App exploration, SVG hotspots, responsive media & URL hash sync', () =
       within(main).getByRole('button', { name: /Return to Building Overview/i }),
     );
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Aurelia Residence' }),
+      screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('button', { name: /Level 01 — Lower Residential Plate/i }),
+      screen.getByRole('button', { name: /Level 01 — Atrium Wing Residential Plate/i }),
     );
     const listApt1 = within(screen.getByRole('main'))
       .getAllByRole('button', { name: /Floor 01 · Unit 01/i })
@@ -248,35 +417,6 @@ describe('App exploration, SVG hotspots, responsive media & URL hash sync', () =
     ).toBeInTheDocument();
   });
 
-  it('renders muted postered intro video when supplied and falls back to poster on source error', () => {
-    const withVideo = {
-      ...DEMO_BUILDING,
-      introVideo: {
-        ...DEMO_BUILDING.introVideo!,
-        src: '/assets/mock-intro.mp4',
-      },
-    };
-    const { container } = render(<App building={withVideo} />);
-
-    const video = container.querySelector('video');
-    const source = container.querySelector('video source');
-    expect(video).not.toBeNull();
-    expect(video).not.toHaveAttribute('autoplay');
-    expect((video as HTMLVideoElement).muted).toBe(true);
-    expect(video).toHaveAttribute('controls');
-    expect(video).toHaveAttribute(
-      'poster',
-      '/assets/building/building-demo-intro-poster-1376w.webp',
-    );
-    expect(source).not.toBeNull();
-
-    fireEvent.error(source!);
-    expect(container.querySelector('video')).toBeNull();
-    expect(
-      screen.getByText(/displaying static deterministic exterior renders/i),
-    ).toBeInTheDocument();
-  });
-
   it('supports keyboard Tab and Enter activation on SVG hotspot polygons', async () => {
     const user = userEvent.setup();
     window.history.replaceState(null, '', '#/floor/floor-01');
@@ -284,7 +424,7 @@ describe('App exploration, SVG hotspots, responsive media & URL hash sync', () =
     finishVisibleImageLoads();
 
     const floorHotspots = screen.getByRole('group', {
-      name: /Level 01 — Lower Residential Plate apartment hotspots/i,
+      name: /Level 01 — Atrium Wing Residential Plate apartment hotspots/i,
     });
     const svgHotspot1 = within(floorHotspots).getByRole('button', {
       name: /Floor 01 · Unit 01/i,

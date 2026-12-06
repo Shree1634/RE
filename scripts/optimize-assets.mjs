@@ -221,6 +221,43 @@ async function optimizeAsset(spec) {
   };
 }
 
+async function collectVideoManifest() {
+  const origPath = path.join(SOURCE_DIR, 'aurelia-residence-intro.mp4');
+  const derivPath = path.join(
+    PUBLIC_ASSETS_DIR,
+    'video',
+    'aurelia-residence-intro-1080p-gop4.mp4',
+  );
+  const videos = [];
+
+  try {
+    const origBuf = await fs.readFile(origPath);
+    const derivBuf = await fs.readFile(derivPath);
+    videos.push({
+      id: 'asset-building-intro-clip',
+      role: 'building-intro-scroll-video',
+      approvalStatus: 'illustrative-concept',
+      originalPath: 'reference-assets/aurelia-residence/aurelia-residence-intro.mp4',
+      originalSizeBytes: origBuf.byteLength,
+      originalSha256: createHash('sha256').update(origBuf).digest('hex'),
+      durationSec: 7.833333,
+      fps: 24,
+      width: 1920,
+      height: 1080,
+      derivativePath: '/assets/video/aurelia-residence-intro-1080p-gop4.mp4',
+      derivativeSizeBytes: derivBuf.byteLength,
+      derivativeSha256: createHash('sha256').update(derivBuf).digest('hex'),
+      encodingSettings:
+        'ffmpeg 9.1 libx264 high yuv420p -crf 25 -preset slow -bf 0 -g 4 -keyint_min 4 -sc_threshold 0 -an -map_metadata -1 -movflags +faststart',
+      ssimAllVsMaster: 0.976968,
+      psnrAvgDbVsMaster: 38.715695,
+    });
+  } catch {
+    // Video optional if not yet present locally.
+  }
+  return videos;
+}
+
 async function main() {
   const records = [];
   for (const spec of ASSET_SPECS) {
@@ -239,11 +276,14 @@ async function main() {
     );
   }
 
+  const videos = await collectVideoManifest();
+
   const manifest = {
     schemaVersion: 1,
     buildingId: 'aurelia-demo-residence',
     note: 'Originals in reference-assets/aurelia-residence/ are preserved untouched. Derivatives preserve exact source aspect ratio and uncropped framing.',
     assets: records,
+    ...(videos.length > 0 ? { videos } : {}),
   };
 
   await fs.writeFile(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');

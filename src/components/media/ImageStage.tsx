@@ -11,6 +11,9 @@ type ImageStageProps = {
   progressiveHeroReveal?: boolean;
   variant?: 'default' | 'dark';
   overlay?: ReactNode;
+  mediaLayer?: ReactNode;
+  showStatusBadge?: boolean;
+  hideCaption?: boolean;
   debugMode?: boolean;
   emptyState?: {
     title: string;
@@ -244,6 +247,9 @@ export function ImageStage({
   progressiveHeroReveal = false,
   variant = 'default',
   overlay,
+  mediaLayer,
+  showStatusBadge = true,
+  hideCaption = false,
   debugMode = false,
   emptyState = null,
   showMetadataNote = true,
@@ -284,7 +290,8 @@ export function ImageStage({
 
   const showDevMeta =
     HOTSPOT_DEBUG_BUILD_ENABLED && showMetadataNote && effectiveDebugMode;
-  const hasCaptionContent = Boolean(asset.caption) || showDevMeta;
+  const hasCaptionContent =
+    !hideCaption && (Boolean(asset.caption) || showDevMeta);
 
   return (
     <figure className={figureClassName}>
@@ -295,7 +302,7 @@ export function ImageStage({
         style={{ aspectRatio: `${asset.width} / ${asset.height}` }}
         data-svg-viewbox={asset.svgViewBox.value}
       >
-        {badgeLabel ? (
+        {showStatusBadge && badgeLabel ? (
           <span className={`${styles.statusBadge} ${badgeLabel.className}`}>
             {badgeLabel.text}
           </span>
@@ -316,17 +323,20 @@ export function ImageStage({
               ) : null}
             </div>
           ) : (
-            <ImageStageMedia
-              key={`${asset.id}:${asset.src}`}
-              asset={asset}
-              loadingMode={loadingMode}
-              fetchPriority={fetchPriority}
-              progressiveHeroReveal={progressiveHeroReveal}
-              showAssetKey={showAssetKey}
-              onStatusChange={setMediaStatus}
-              onMetricsChange={onImageMetrics}
-              onRetryLoaded={() => stageRef.current?.focus({ preventScroll: true })}
-            />
+            <>
+              <ImageStageMedia
+                key={`${asset.id}:${asset.src}`}
+                asset={asset}
+                loadingMode={loadingMode}
+                fetchPriority={fetchPriority}
+                progressiveHeroReveal={progressiveHeroReveal}
+                showAssetKey={showAssetKey}
+                onStatusChange={setMediaStatus}
+                onMetricsChange={onImageMetrics}
+                onRetryLoaded={() => stageRef.current?.focus({ preventScroll: true })}
+              />
+              {mediaLayer}
+            </>
           )}
         </div>
 

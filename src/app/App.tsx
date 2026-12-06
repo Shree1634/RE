@@ -62,6 +62,10 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
     return resolveHashToExploration(window.location.hash, building).selection;
   });
 
+  const [buildingEntryMode, setBuildingEntryMode] = useState<'intro' | 'stage-two'>(
+    'intro',
+  );
+
   const debugToolsAvailable = HOTSPOT_DEBUG_BUILD_ENABLED;
 
   const [debugMode, setDebugMode] = useState<boolean>(() => {
@@ -91,13 +95,18 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
 
     if (nextHash !== currentHash) {
       hasNavigatedRef.current = true;
+      if (prevSelection.level !== 'building' && nextSelection.level === 'building') {
+        setBuildingEntryMode('stage-two');
+      }
       setNavDirection(getNavDirection(prevSelection.level, nextSelection.level));
       setFocusShiftCount((count) => count + 1);
       selectionRef.current = nextSelection;
       setSelection(nextSelection);
 
       if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'auto' });
+        if (nextSelection.level !== 'building') {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }
         if (window.location.hash !== nextHash) {
           window.location.hash = nextHash;
         }
@@ -110,9 +119,21 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
       return;
     }
 
-    // If the initial URL held an invalid hash, normalize to #/building without throwing.
+    if ('scrollRestoration' in window.history) {
+      try {
+        window.history.scrollRestoration = 'manual';
+      } catch {
+        // Ignore read-only environments.
+      }
+    }
+
+    // Normalize root/invalid initial hashes to #/building so history.back() returns deterministically.
     const initialResolved = resolveHashToExploration(window.location.hash, building);
-    if (initialResolved.fellBackFromInvalidHash) {
+    if (
+      initialResolved.fellBackFromInvalidHash ||
+      (initialResolved.selection.level === 'building' &&
+        window.location.hash !== '#/building')
+    ) {
       window.history.replaceState(null, '', serializeSelectionToHash(INITIAL_SELECTION));
     }
 
@@ -128,13 +149,21 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
 
       if (resolvedHash !== currentHash) {
         hasNavigatedRef.current = true;
+        if (
+          prevSelection.level !== 'building' &&
+          resolved.selection.level === 'building'
+        ) {
+          setBuildingEntryMode('stage-two');
+        }
         setNavDirection(
           getNavDirection(prevSelection.level, resolved.selection.level),
         );
         setFocusShiftCount((count) => count + 1);
         selectionRef.current = resolved.selection;
         setSelection(resolved.selection);
-        window.scrollTo({ top: 0, behavior: 'auto' });
+        if (resolved.selection.level !== 'building') {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }
       }
     };
 
@@ -177,6 +206,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
             building={building}
             debugMode={activeDebugMode}
             focusHeadingOnMount={shouldFocusHeading}
+            initialStage={buildingEntryMode}
             onSelectFloor={(floorId) => commitNavigation(selectFloor(floorId))}
           />
         ) : null}

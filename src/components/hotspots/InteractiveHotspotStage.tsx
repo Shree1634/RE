@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { HOTSPOT_DEBUG_BUILD_ENABLED } from '../../app/debug-config.ts';
 import type { ImageAsset, Point } from '../../types/property.ts';
 import { ImageStage } from '../media/ImageStage.tsx';
@@ -15,6 +15,13 @@ type InteractiveHotspotStageProps = {
   activeId: string | null;
   selectedId?: string | null;
   debugMode: boolean;
+  showRestingLabels?: boolean;
+  loadingMode?: 'eager' | 'lazy';
+  fetchPriority?: 'high' | 'auto' | 'low';
+  progressiveHeroReveal?: boolean;
+  mediaLayer?: ReactNode;
+  showStatusBadge?: boolean;
+  hideCaption?: boolean;
   emptyState?: {
     title: string;
     message: string;
@@ -30,6 +37,13 @@ export function InteractiveHotspotStage({
   activeId,
   selectedId = null,
   debugMode,
+  showRestingLabels = true,
+  loadingMode = 'eager',
+  fetchPriority = 'high',
+  progressiveHeroReveal = false,
+  mediaLayer,
+  showStatusBadge = true,
+  hideCaption = false,
   emptyState = null,
   onActiveChange,
   onSelect,
@@ -41,8 +55,12 @@ export function InteractiveHotspotStage({
     <div>
       <ImageStage
         asset={asset}
-        loadingMode="eager"
-        fetchPriority="high"
+        loadingMode={loadingMode}
+        fetchPriority={fetchPriority}
+        progressiveHeroReveal={progressiveHeroReveal}
+        mediaLayer={mediaLayer}
+        showStatusBadge={showStatusBadge}
+        hideCaption={hideCaption}
         debugMode={debugMode}
         emptyState={emptyState}
         onImageMetrics={setImageMetrics}
@@ -55,6 +73,7 @@ export function InteractiveHotspotStage({
               activeId={activeId}
               selectedId={selectedId}
               debugMode={debugMode}
+              showRestingLabels={showRestingLabels}
               onActiveChange={onActiveChange}
               onSelect={onSelect}
               onDebugCursorMove={setCursorPoint}

@@ -3,6 +3,7 @@ import { HOTSPOT_DEBUG_BUILD_ENABLED } from '../../app/debug-config.ts';
 import type { Hotspot, Point, SvgViewBox } from '../../types/property.ts';
 import {
   formatPolygonPoints,
+  getHotspotPolygons,
   getPolygonCentroid,
 } from './hotspot-geometry.ts';
 import styles from './ImageHotspotOverlay.module.css';
@@ -21,6 +22,7 @@ type ImageHotspotOverlayProps = {
   activeId: string | null;
   selectedId?: string | null;
   debugMode?: boolean;
+  showRestingLabels?: boolean;
   onActiveChange: (id: string | null) => void;
   onSelect: (id: string) => void;
   onDebugCursorMove?: (point: Point | null) => void;
@@ -88,6 +90,7 @@ export function ImageHotspotOverlay({
   activeId,
   selectedId = null,
   debugMode = false,
+  showRestingLabels = true,
   onActiveChange,
   onSelect,
   onDebugCursorMove,
@@ -146,7 +149,7 @@ export function ImageHotspotOverlay({
         const isActive = !item.disabled && activeId === item.id;
         const isSelected = selectedId !== null && selectedId === item.id;
         const isPressed = !item.disabled && pressedId === item.id;
-        const pointsAttr = formatPolygonPoints(item.hotspot.points);
+        const polygons = getHotspotPolygons(item.hotspot);
         const accessibleLabel = [
           item.hotspot.label,
           item.subtitle,
@@ -215,16 +218,23 @@ export function ImageHotspotOverlay({
               }
             }}
           >
-            <polygon
-              className={styles.polygonHalo}
-              points={pointsAttr}
-              vectorEffect="non-scaling-stroke"
-            />
-            <polygon
-              className={styles.polygonShape}
-              points={pointsAttr}
-              vectorEffect="non-scaling-stroke"
-            />
+            {polygons.map((polyPoints, polyIndex) => {
+              const polyAttr = formatPolygonPoints(polyPoints);
+              return (
+                <g key={`${item.id}-poly-${polyIndex}`}>
+                  <polygon
+                    className={styles.polygonHalo}
+                    points={polyAttr}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <polygon
+                    className={styles.polygonShape}
+                    points={polyAttr}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+              );
+            })}
           </g>
         );
       })}
@@ -233,8 +243,12 @@ export function ImageHotspotOverlay({
         {items.map((item, index) => {
           const isActive =
             !item.disabled && (activeId === item.id || selectedId === item.id);
-          const centroid = getPolygonCentroid(item.hotspot.points);
-          const debugLine = `#${index + 1} · ${item.hotspot.points.length}pts${
+          const polygons = getHotspotPolygons(item.hotspot);
+          const allPoints = polygons.flat();
+          const centroid =
+            item.hotspot.labelAnchor ?? getPolygonCentroid(item.hotspot.points);
+          const polySuffix = polygons.length > 1 ? ` (${polygons.length} wings)` : '';
+          const debugLine = `#${index + 1} · ${allPoints.length}pts${polySuffix}${
             item.hotspot.isSampleGeometry ? ' · SAMPLE' : ''
           }`;
           const labelWidth =
@@ -260,7 +274,12 @@ export function ImageHotspotOverlay({
             svgViewBox.minY + svgViewBox.height - boxHeight / 2 - edgeMargin,
           );
 
+          const shouldShowPill = effectiveDebugMode || isActive || showRestingLabels;
           const hideRestingOnSmallScreen = !effectiveDebugMode && !isActive;
+
+          if (!shouldShowPill) {
+            return null;
+          }
 
           return (
             <g
@@ -268,9 +287,9 @@ export function ImageHotspotOverlay({
               className={hideRestingOnSmallScreen ? styles.labelGroupHiddenMobile : undefined}
             >
               {effectiveDebugMode
-                ? item.hotspot.points.map((pt, index) => (
+                ? allPoints.map((pt, ptIndex) => (
                     <circle
-                      key={`${item.id}-pt-${index}`}
+                      key={`${item.id}-pt-${ptIndex}`}
                       cx={pt.x}
                       cy={pt.y}
                       r={Math.round(5.5 * unitScale)}

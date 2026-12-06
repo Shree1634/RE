@@ -150,4 +150,68 @@ describe('ImageHotspotOverlay & geometry helpers', () => {
     fireEvent.pointerLeave(svg);
     expect(onCursorMove).toHaveBeenCalledWith(null);
   });
+
+  it('supports multi-wing polygons inside one hotspot button and suppresses resting labels when showRestingLabels is false', () => {
+    const multiWingItems: HotspotItem[] = [
+      {
+        id: 'floor-01',
+        subtitle: '2 sample units',
+        hotspot: {
+          id: 'hs-floor-01',
+          label: 'Floor 01',
+          isSampleGeometry: false,
+          points: [
+            { x: 1000, y: 700 },
+            { x: 1400, y: 700 },
+            { x: 1400, y: 800 },
+            { x: 1000, y: 800 },
+          ],
+          polygons: [
+            [
+              { x: 200, y: 700 },
+              { x: 500, y: 700 },
+              { x: 500, y: 800 },
+              { x: 200, y: 800 },
+            ],
+            [
+              { x: 1000, y: 700 },
+              { x: 1400, y: 700 },
+              { x: 1400, y: 800 },
+              { x: 1000, y: 800 },
+            ],
+          ],
+        },
+      },
+    ];
+
+    const onSelect = vi.fn();
+    const { rerender } = render(
+      <ImageHotspotOverlay
+        svgViewBox={VIEW_BOX}
+        items={multiWingItems}
+        ariaLabel="Building floor hotspots"
+        activeId={null}
+        showRestingLabels={false}
+        onActiveChange={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+
+    const floor1Group = screen.getByRole('button', { name: /Floor 01/i });
+    expect(floor1Group.querySelectorAll('polygon')).toHaveLength(4);
+    expect(screen.queryByText('Floor 01')).not.toBeInTheDocument();
+
+    rerender(
+      <ImageHotspotOverlay
+        svgViewBox={VIEW_BOX}
+        items={multiWingItems}
+        ariaLabel="Building floor hotspots"
+        activeId="floor-01"
+        showRestingLabels={false}
+        onActiveChange={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+    expect(screen.getByText('Floor 01')).toBeInTheDocument();
+  });
 });

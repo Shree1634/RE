@@ -2,7 +2,8 @@ import type { ImageAsset, Point } from '../../types/property.ts';
 import type { HotspotItem } from './ImageHotspotOverlay.tsx';
 import {
   formatPolygonPoints,
-  isHotspotWithinViewBox,
+  getHotspotPolygons,
+  isHotspotObjectWithinViewBox,
 } from './hotspot-geometry.ts';
 import styles from './HotspotDebugBar.module.css';
 
@@ -35,7 +36,7 @@ export function HotspotDebugBar({
     asset.svgViewBox.width === asset.width &&
     asset.svgViewBox.height === asset.height;
   const allHotspotsInBounds = items.every((item) =>
-    isHotspotWithinViewBox(item.hotspot.points, asset.svgViewBox),
+    isHotspotObjectWithinViewBox(item.hotspot, asset.svgViewBox),
   );
 
   const aspectMismatch = (() => {
@@ -106,10 +107,11 @@ export function HotspotDebugBar({
       <ul className={styles.hotspotList}>
         {items.map((item) => {
           const isActive = activeId === item.id;
-          const inBounds = isHotspotWithinViewBox(
-            item.hotspot.points,
+          const inBounds = isHotspotObjectWithinViewBox(
+            item.hotspot,
             asset.svgViewBox,
           );
+          const polygons = getHotspotPolygons(item.hotspot);
           return (
             <li key={item.id}>
               <button
@@ -140,7 +142,7 @@ export function HotspotDebugBar({
                   {!inBounds ? ' [OUT OF BOUNDS]' : ''}
                 </span>
                 <span className={styles.hotspotPoints}>
-                  {formatPolygonPoints(item.hotspot.points)}
+                  {polygons.map((poly) => formatPolygonPoints(poly)).join(' | ')}
                 </span>
               </button>
             </li>

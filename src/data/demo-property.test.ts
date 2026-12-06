@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import assetManifest from './asset-manifest.json';
 import { DEMO_BUILDING } from './demo-property.ts';
 import {
+  doHotspotsOverlap,
   doPolygonsOverlap,
+  isHotspotObjectWithinViewBox,
   isHotspotWithinViewBox,
 } from '../components/hotspots/hotspot-geometry.ts';
 import type { ImageAsset } from '../types/property.ts';
@@ -153,17 +155,50 @@ describe('demo-property & asset manifest integrity', () => {
     }
   });
 
-  it('reuses floor-plan assets via ADR-006 template while keeping unique floor & unit instances', () => {
-    const floor1 = DEMO_BUILDING.floors.find((f) => f.id === 'floor-01');
-    const floor2 = DEMO_BUILDING.floors.find((f) => f.id === 'floor-02');
+  it('defines five independent Option-A floors using configurable illustrative templates', () => {
+    expect(DEMO_BUILDING.floors.map((f) => f.id)).toEqual([
+      'floor-01',
+      'floor-02',
+      'floor-03',
+      'floor-04',
+      'floor-05',
+    ]);
 
-    expect(floor1).toBeDefined();
-    expect(floor2).toBeDefined();
-    expect(floor1!.planTemplateId).toBe('typical-residential-plate');
-    expect(floor2!.planTemplateId).toBe('typical-residential-plate');
-    expect(floor1!.overviewAsset.width).toBe(2752);
-    expect(floor1!.overviewAsset.height).toBe(1536);
-    expect(floor1!.overviewAsset.src).toBe(floor2!.overviewAsset.src);
-    expect(floor1!.apartments[0].id).not.toBe(floor2!.apartments[0].id);
+    const floor1 = DEMO_BUILDING.floors[0];
+    const floor5 = DEMO_BUILDING.floors[4];
+
+    expect(floor1.planTemplateId).toBe('typical-residential-plate');
+    expect(floor5.planTemplateId).toBe('typical-residential-plate');
+    expect(floor1.overviewAsset.width).toBe(2752);
+    expect(floor1.overviewAsset.height).toBe(1536);
+    expect(floor1.overviewAsset.src).toBe(floor5.overviewAsset.src);
+    expect(floor1!.apartments[0].id).not.toBe(floor5.apartments[0].id);
+    expect(floor1!.apartments[0].rooms[0].id).not.toBe(floor5.apartments[0].rooms[0].id);
+
+    // M6 Option-A building facade hotspots: all 5 within 2752x1536 viewBox, non-overlapping, Floor 01 has 2 separated wings.
+    expect(floor1.hotspot?.polygons).toHaveLength(2);
+    expect(
+      doPolygonsOverlap(floor1.hotspot!.polygons![0], floor1.hotspot!.polygons![1]),
+    ).toBe(false);
+    expect(floor1.hotspot?.isSampleGeometry).toBe(false);
+
+    for (const floor of DEMO_BUILDING.floors) {
+      expect(floor.hotspot).toBeDefined();
+      expect(
+        isHotspotObjectWithinViewBox(floor.hotspot!, DEMO_BUILDING.overviewAsset.svgViewBox),
+      ).toBe(true);
+    }
+
+    for (let i = 0; i < DEMO_BUILDING.floors.length; i += 1) {
+      for (let j = i + 1; j < DEMO_BUILDING.floors.length; j += 1) {
+        expect(
+          doHotspotsOverlap(
+            DEMO_BUILDING.floors[i].hotspot!,
+            DEMO_BUILDING.floors[j].hotspot!,
+          ),
+          `${DEMO_BUILDING.floors[i].id} overlaps ${DEMO_BUILDING.floors[j].id}`,
+        ).toBe(false);
+      }
+    }
   });
 });

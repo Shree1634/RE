@@ -8,6 +8,7 @@ import {
   type Floor,
   type FloorPlanTemplate,
   type GalleryAsset,
+  type Hotspot,
   type ImageAsset,
   type ImageSource,
   type Room,
@@ -101,7 +102,7 @@ const ENTRANCE_ASSET = buildImageAssetFromManifest(
   'asset-building-intro-poster',
   {
     alt: 'Aurelia Residence illustrative gated driveway and entrance approach',
-    sizes: HERO_SIZES,
+    sizes: STAGE_SIZES,
     caption:
       'Illustrative AI concept entrance gate view (entrance-gate.png) — also reserved as intro video poster.',
   },
@@ -359,6 +360,7 @@ function instantiateFloorFromTemplate(params: {
   label: string;
   shortLabel: string;
   templateId: string;
+  hotspot?: Hotspot;
 }): Floor {
   const template = FLOOR_PLAN_TEMPLATES[params.templateId];
   if (!template) {
@@ -410,6 +412,7 @@ function instantiateFloorFromTemplate(params: {
     shortLabel: params.shortLabel,
     planTemplateId: template.id,
     overviewAsset: template.overviewAsset,
+    hotspot: params.hotspot,
     apartments,
   };
 }
@@ -419,18 +422,21 @@ export const DEMO_BUILDING: Building = {
   name: 'Aurelia Residence',
   subtitle: 'Fictional Architectural Exploration Prototype',
   summary:
-    'Interactive image-led demonstration showing how prospective buyers can step from an exterior overview down to floors, apartment cutaways, and room photography using local data and responsive imagery.',
+    'Interactive image-led demonstration showing how prospective buyers can scroll into the aerial facade and step down into five floors, apartment cutaways, and room photography using local data and responsive imagery.',
   isDemo: true,
   demoNotice:
-    'Fictional demo concept only. Supplied concept imagery, unit labels, and sample hotspot regions are illustrative — architectural geometry is unverified and no real property specifications, dimensions, or availability are represented.',
+    'Fictional demo concept only. Supplied concept imagery, unit labels, and shared floor-plate templates are illustrative — no real property dimensions, floor-specific CAD plans, or availability are represented.',
   heroAsset: HERO_ASSET,
   entranceAsset: ENTRANCE_ASSET,
   overviewAsset: BUILDING_OVERVIEW_ASSET,
   introVideo: {
     id: 'asset-building-intro-clip',
-    src: '',
+    src: '/assets/video/aurelia-residence-intro-1080p-gop4.mp4',
+    mimeType: 'video/mp4',
+    width: 1920,
+    height: 1080,
     poster: ENTRANCE_ASSET,
-    alt: 'Optional introductory entrance sequence (poster shown until video clip is supplied)',
+    alt: 'Scroll-controlled architectural approach from gated entrance ascending to Aurelia Residence aerial view',
     isPlaceholder: false,
     mutedByDefault: true,
   },
@@ -440,32 +446,124 @@ export const DEMO_BUILDING: Building = {
     instantiateFloorFromTemplate({
       floorId: 'floor-01',
       floorCode: 'f01',
-      label: 'Level 01 — Lower Residential Plate',
+      label: 'Level 01 — Atrium Wing Residential Plate',
       shortLabel: 'Floor 01',
       templateId: 'typical-residential-plate',
+      hotspot: {
+        id: 'hotspot-floor-01',
+        label: 'Floor 01',
+        isSampleGeometry: false,
+        labelAnchor: { x: 1520, y: 860 },
+        // Both wings map identically to Floor 01 while leaving the double-height entrance atrium & canopy non-selectable.
+        points: [
+          { x: 1252, y: 768 },
+          { x: 1730, y: 855 },
+          { x: 2290, y: 700 },
+          { x: 2278, y: 792 },
+          { x: 1727, y: 954 },
+          { x: 1252, y: 864 },
+        ],
+        polygons: [
+          [
+            { x: 464, y: 626 },
+            { x: 912, y: 707 },
+            { x: 912, y: 795 },
+            { x: 472, y: 708 },
+          ],
+          [
+            { x: 1252, y: 768 },
+            { x: 1730, y: 855 },
+            { x: 2290, y: 700 },
+            { x: 2278, y: 792 },
+            { x: 1727, y: 954 },
+            { x: 1252, y: 864 },
+          ],
+        ],
+      },
     }),
     instantiateFloorFromTemplate({
       floorId: 'floor-02',
       floorCode: 'f02',
-      label: 'Level 02 — Mid Residential Plate',
+      label: 'Level 02 — Lower Residential Plate',
       shortLabel: 'Floor 02',
       templateId: 'typical-residential-plate',
+      hotspot: {
+        id: 'hotspot-floor-02',
+        label: 'Floor 02',
+        isSampleGeometry: false,
+        labelAnchor: { x: 1520, y: 756 },
+        points: [
+          { x: 456, y: 542 },
+          { x: 1732, y: 748 },
+          { x: 2300, y: 600 },
+          { x: 2290, y: 694 },
+          { x: 1730, y: 849 },
+          { x: 464, y: 620 },
+        ],
+      },
     }),
-    {
-      id: 'floor-03',
-      label: 'Level 03 — Pending Schematic Plate',
+    instantiateFloorFromTemplate({
+      floorId: 'floor-03',
+      floorCode: 'f03',
+      label: 'Level 03 — Mid Residential Plate',
       shortLabel: 'Floor 03',
-      overviewAsset: makePlaceholderAsset({
-        id: 'asset-floor-03-pending',
-        src: '',
-        alt: 'Floor 03 overview awaiting architectural render',
-        width: 1600,
-        height: 1000,
-        role: 'floor-overview',
-        isPlaceholder: true,
-        caption: 'Intentional unconfigured floor to demonstrate missing-asset and empty-state resilience.',
-      }),
-      apartments: [],
-    },
+      templateId: 'typical-residential-plate',
+      hotspot: {
+        id: 'hotspot-floor-03',
+        label: 'Floor 03',
+        isSampleGeometry: false,
+        labelAnchor: { x: 1520, y: 652 },
+        points: [
+          { x: 448, y: 458 },
+          { x: 1734, y: 640 },
+          { x: 2312, y: 498 },
+          { x: 2300, y: 594 },
+          { x: 1732, y: 742 },
+          { x: 456, y: 536 },
+        ],
+      },
+    }),
+    instantiateFloorFromTemplate({
+      floorId: 'floor-04',
+      floorCode: 'f04',
+      label: 'Level 04 — Upper Residential Plate',
+      shortLabel: 'Floor 04',
+      templateId: 'typical-residential-plate',
+      hotspot: {
+        id: 'hotspot-floor-04',
+        label: 'Floor 04',
+        isSampleGeometry: false,
+        labelAnchor: { x: 1520, y: 548 },
+        points: [
+          { x: 440, y: 374 },
+          { x: 1735, y: 530 },
+          { x: 2322, y: 398 },
+          { x: 2312, y: 492 },
+          { x: 1734, y: 634 },
+          { x: 448, y: 452 },
+        ],
+      },
+    }),
+    instantiateFloorFromTemplate({
+      floorId: 'floor-05',
+      floorCode: 'f05',
+      label: 'Level 05 — Penthouse Balcony Plate',
+      shortLabel: 'Floor 05',
+      templateId: 'typical-residential-plate',
+      hotspot: {
+        id: 'hotspot-floor-05',
+        label: 'Floor 05',
+        isSampleGeometry: false,
+        labelAnchor: { x: 1520, y: 445 },
+        points: [
+          { x: 432, y: 290 },
+          { x: 1735, y: 422 },
+          { x: 2328, y: 290 },
+          { x: 2322, y: 392 },
+          { x: 1735, y: 524 },
+          { x: 440, y: 368 },
+        ],
+      },
+    }),
   ],
 };

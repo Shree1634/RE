@@ -10,13 +10,6 @@ html {
   background-color: var(--color-bg-canvas);
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
-  scroll-behavior: smooth;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
 }
 
 body {

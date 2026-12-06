@@ -1,4 +1,11 @@
-import type { Point, SvgViewBox } from '../../types/property.ts';
+import type { Hotspot, Point, SvgViewBox } from '../../types/property.ts';
+
+export function getHotspotPolygons(hotspot: Pick<Hotspot, 'points' | 'polygons'>): Point[][] {
+  if (hotspot.polygons && hotspot.polygons.length > 0) {
+    return hotspot.polygons;
+  }
+  return [hotspot.points];
+}
 
 export function formatPolygonPoints(points: Point[]): string {
   return points.map((point) => `${point.x},${point.y}`).join(' ');
@@ -145,4 +152,28 @@ export function doPolygonsOverlap(a: Point[], b: Point[]): boolean {
   }
 
   return isPointInOrOnPolygon(a[0], b) || isPointInOrOnPolygon(b[0], a);
+}
+
+export function isHotspotObjectWithinViewBox(
+  hotspot: Pick<Hotspot, 'points' | 'polygons'>,
+  viewBox: SvgViewBox,
+): boolean {
+  const polygons = getHotspotPolygons(hotspot);
+  return polygons.length > 0 && polygons.every((pts) => isHotspotWithinViewBox(pts, viewBox));
+}
+
+export function doHotspotsOverlap(
+  a: Pick<Hotspot, 'points' | 'polygons'>,
+  b: Pick<Hotspot, 'points' | 'polygons'>,
+): boolean {
+  const polysA = getHotspotPolygons(a);
+  const polysB = getHotspotPolygons(b);
+  for (const polyA of polysA) {
+    for (const polyB of polysB) {
+      if (doPolygonsOverlap(polyA, polyB)) {
+        return true;
+      }
+    }
+  }
+  return false;
 }

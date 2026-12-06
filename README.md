@@ -59,16 +59,16 @@ Then append `?debug=1` or click **Hotspot Debug** in the footer. Unset `VITE_ENA
 ## Asset Preservation, Backup Strategy & Replacement (`ADR-012`)
 
 ### 1. Source Asset Preservation & Backup Policy
-- The six master architectural renders (`2752×1536` RGBA PNGs, ~52.7 MB total) reside locally in `reference-assets/aurelia-residence/` (`building-front.png`, `entrance-gate.png`, `building-aerial.png`, `floor-overview.png`, `apartment-cutaway.png`, `living-room.png`).
+- The six master architectural renders (`2752×1536` RGBA PNGs, ~52.7 MB total) and the untouched intro video master (`aurelia-residence-intro.mp4`, 19.84 MB) reside locally in `reference-assets/aurelia-residence/`.
 - Originals are **never overwritten or cropped**.
-- `reference-assets/` is explicitly excluded from standard Git commits via `.gitignore` so large binary PNGs do not bloat Git history.
-- Every master asset's path, exact pixel dimensions, byte size, `approvalStatus`, and **SHA-256** digest are tracked in `src/data/asset-manifest.json`.
-- Keep the master PNG folder backed up in shared team asset storage (or adopt Git LFS in a future milestone if binary Git tracking is desired). Runtime deployment serves only the compressed derivatives under `public/assets/`.
+- `reference-assets/` is explicitly excluded from standard Git commits via `.gitignore` so large binary masters do not bloat Git history.
+- Every master asset's path, dimensions, byte size, `approvalStatus`, and **SHA-256** digest are tracked in `src/data/asset-manifest.json` alongside video derivative encoding parameters.
+- Keep the master `reference-assets/` folder backed up in shared team storage (or adopt Git LFS later if binary Git tracking is desired). Runtime builds serve only the compressed derivatives under `public/assets/`.
 
-### 2. Current v0.1 Content & Truthfulness Status
+### 2. Current Content, Video & Truthfulness Status (`ADR-013`)
 - All six supplied Aurelia Residence renders (`2752×1536`, exact `43:24` aspect ratio) are flagged `approvalStatus: "illustrative-concept"`.
-- Floor-to-apartment and apartment-to-room SVG polygons remain flagged `isSampleGeometry: true` because floor overview and apartment cutaway plates have not yet been CAD-verified as exact matched geometry.
-- **Intro Video (`Building.introVideo`):** `src` is intentionally empty (`""`) because no `.mp4`/`.webm` video asset has been supplied for `v0.1`. `ImageStage` already supports a muted, non-autoplay, postered `<video>` element with automatic poster fallback if `introVideo.src` is populated later.
+- **Intro Video (`Building.introVideo`):** Serves `/assets/video/aurelia-residence-intro-1080p-gop4.mp4` (`1920×1080`, `24 fps`, `7.833s`, muted `faststart` `GOP=4` derivative) inside a sticky natural-scroll runway (`useScrollScrubVideo.ts`) with paused start frame, `Skip Intro`, reverse scrolling, `prefers-reduced-motion` static fallback, and slow-load/error fallback into the matched `building-aerial` (`2752×1536`) Stage Two canvas.
+- **Building & Internal Geometry:** Five Option-A upper residential floor polygons (`floor-01`..`floor-05`, with `Floor 01` split across left and right wings flanking the non-selectable Ground Lobby) are mapped to `building-aerial.png`; floor-to-apartment and apartment-to-room SVG polygons remain flagged `isSampleGeometry: true` until CAD-verified floor plates replace the illustrative templates.
 
 ### 3. How to Replace Assets and Finalize SVG Hotspots
 1. Save uncropped replacement PNG/WebP master files into `reference-assets/aurelia-residence/` (preserving original filenames or updating `scripts/optimize-assets.mjs` source entries).
