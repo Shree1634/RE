@@ -8,7 +8,7 @@
 .hotspotGroup {
   cursor: pointer;
   touch-action: manipulation;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .hotspotDisabled {
@@ -27,7 +27,7 @@
 }
 
 .polygonShape {
-  fill: rgba(138, 70, 36, 0.12);
+  fill: rgba(138, 70, 36, 0.14);
   stroke: var(--color-hotspot-stroke);
   stroke-width: 2;
   stroke-dasharray: 8 5;
@@ -35,6 +35,13 @@
     fill var(--duration-fast) var(--ease-standard),
     stroke var(--duration-fast) var(--ease-standard),
     stroke-width var(--duration-fast) var(--ease-standard);
+}
+
+@media (max-width: 559px), (hover: none) {
+  .polygonShape {
+    fill: rgba(138, 70, 36, 0.2);
+    stroke-width: 2.5;
+  }
 }
 
 .hotspotGroup:not(.hotspotDisabled):hover .polygonHalo,
@@ -141,6 +148,10 @@
 
 .labelTextActive {
   fill: var(--color-ink-inverse);
+}
+
+.labelTextDisabled {
+  fill: var(--color-ink-muted);
 }
 
 .debugMetaText {

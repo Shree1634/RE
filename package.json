@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "test": "node scripts/run-vitest.mjs run",
     "test:watch": "node scripts/run-vitest.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "assets:optimize": "node scripts/optimize-assets.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",
@@ -30,6 +31,7 @@
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^16.0.0",
     "jsdom": "^26.1.0",
+    "sharp": "^0.35.6",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.31.1",
     "vite": "^6.3.5",

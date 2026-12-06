@@ -75,3 +75,74 @@ export function isHotspotWithinViewBox(
       pt.y <= maxY,
   );
 }
+
+function orientation(a: Point, b: Point, c: Point): number {
+  const cross = (b.y - a.y) * (c.x - b.x) - (b.x - a.x) * (c.y - b.y);
+  if (Math.abs(cross) < 1e-9) {
+    return 0;
+  }
+  return cross > 0 ? 1 : 2;
+}
+
+function isPointOnSegment(a: Point, p: Point, b: Point): boolean {
+  return (
+    p.x >= Math.min(a.x, b.x) - 1e-9 &&
+    p.x <= Math.max(a.x, b.x) + 1e-9 &&
+    p.y >= Math.min(a.y, b.y) - 1e-9 &&
+    p.y <= Math.max(a.y, b.y) + 1e-9
+  );
+}
+
+function segmentsIntersect(a1: Point, a2: Point, b1: Point, b2: Point): boolean {
+  const o1 = orientation(a1, a2, b1);
+  const o2 = orientation(a1, a2, b2);
+  const o3 = orientation(b1, b2, a1);
+  const o4 = orientation(b1, b2, a2);
+
+  if (o1 !== o2 && o3 !== o4) {
+    return true;
+  }
+  if (o1 === 0 && isPointOnSegment(a1, b1, a2)) return true;
+  if (o2 === 0 && isPointOnSegment(a1, b2, a2)) return true;
+  if (o3 === 0 && isPointOnSegment(b1, a1, b2)) return true;
+  if (o4 === 0 && isPointOnSegment(b1, a2, b2)) return true;
+  return false;
+}
+
+function isPointInOrOnPolygon(point: Point, polygon: Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+    const a = polygon[j];
+    const b = polygon[i];
+    if (orientation(a, b, point) === 0 && isPointOnSegment(a, point, b)) {
+      return true;
+    }
+    const intersects =
+      a.y > point.y !== b.y > point.y &&
+      point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x;
+    if (intersects) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+export function doPolygonsOverlap(a: Point[], b: Point[]): boolean {
+  if (a.length < 3 || b.length < 3) {
+    return false;
+  }
+
+  for (let i = 0; i < a.length; i += 1) {
+    const a1 = a[i];
+    const a2 = a[(i + 1) % a.length];
+    for (let j = 0; j < b.length; j += 1) {
+      const b1 = b[j];
+      const b2 = b[(j + 1) % b.length];
+      if (segmentsIntersect(a1, a2, b1, b2)) {
+        return true;
+      }
+    }
+  }
+
+  return isPointInOrOnPolygon(a[0], b) || isPointInOrOnPolygon(b[0], a);
+}

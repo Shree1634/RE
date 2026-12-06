@@ -74,7 +74,7 @@ export function FloorViewer({
       <h2 className={layoutStyles.sectionHeading}>Units on {floor.shortLabel}</h2>
       {hasUnits ? (
         <p className={layoutStyles.sectionHint}>
-          Hovering or focusing a unit below highlights its region on the floor image.
+          Tap a highlighted zone on the floor plate or choose a unit from the list below.
         </p>
       ) : null}
 
@@ -86,7 +86,7 @@ export function FloorViewer({
           </p>
           <button
             type="button"
-            className={layoutStyles.secondaryButton}
+            className={`${layoutStyles.secondaryButton} ${layoutStyles.backAction}`}
             onClick={onBackToBuilding}
           >
             ← Return to Building Overview
@@ -141,7 +141,7 @@ export function FloorViewer({
 
           <button
             type="button"
-            className={layoutStyles.secondaryButton}
+            className={`${layoutStyles.secondaryButton} ${layoutStyles.backAction}`}
             onClick={onBackToBuilding}
           >
             ← Return to Building Overview

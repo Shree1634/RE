@@ -22,6 +22,9 @@
   --color-demo-ink: #5c4114;
   --color-demo-border: #c7b693;
 
+  --color-illustrative-bg: rgba(28, 27, 24, 0.82);
+  --color-illustrative-border: rgba(250, 248, 245, 0.28);
+
   --color-error-bg: #f9efef;
   --color-error-ink: #8c2323;
   --color-error-border: #d9b2b2;

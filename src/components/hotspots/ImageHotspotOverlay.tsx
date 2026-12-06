@@ -1,4 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { HOTSPOT_DEBUG_BUILD_ENABLED } from '../../app/debug-config.ts';
 import type { Hotspot, Point, SvgViewBox } from '../../types/property.ts';
 import {
   formatPolygonPoints,
@@ -93,11 +94,12 @@ export function ImageHotspotOverlay({
 }: ImageHotspotOverlayProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [pressedId, setPressedId] = useState<string | null>(null);
+  const effectiveDebugMode = HOTSPOT_DEBUG_BUILD_ENABLED && debugMode;
 
   const unitScale = Math.max(0.25, svgViewBox.width / 1600);
-  const labelFontSize = Math.round(22 * unitScale);
-  const debugFontSize = Math.round(15 * unitScale);
-  const pillHeight = Math.round(42 * unitScale);
+  const labelFontSize = Math.round(25 * unitScale);
+  const debugFontSize = Math.round(16 * unitScale);
+  const pillHeight = Math.round(48 * unitScale);
   const debugExtraHeight = Math.round(26 * unitScale);
 
   const handleKeyDown = (
@@ -114,7 +116,7 @@ export function ImageHotspotOverlay({
   };
 
   const handlePointerMove = (event: PointerEvent<SVGSVGElement>) => {
-    if (!debugMode || !onDebugCursorMove || !svgRef.current) {
+    if (!effectiveDebugMode || !onDebugCursorMove || !svgRef.current) {
       return;
     }
     onDebugCursorMove(
@@ -124,7 +126,7 @@ export function ImageHotspotOverlay({
 
   const handlePointerLeave = () => {
     setPressedId(null);
-    if (debugMode && onDebugCursorMove) {
+    if (effectiveDebugMode && onDebugCursorMove) {
       onDebugCursorMove(null);
     }
   };
@@ -158,7 +160,7 @@ export function ImageHotspotOverlay({
           isActive ? styles.hotspotActive : '',
           isSelected ? styles.hotspotSelected : '',
           isPressed ? styles.hotspotPressed : '',
-          debugMode ? styles.hotspotDebug : '',
+          effectiveDebugMode ? styles.hotspotDebug : '',
           item.disabled ? styles.hotspotDisabled : '',
         ]
           .filter(Boolean)
@@ -174,7 +176,7 @@ export function ImageHotspotOverlay({
             aria-disabled={item.disabled ? true : undefined}
             data-hotspot-id={item.id}
             data-active={isActive ? 'true' : 'false'}
-            data-debug={debugMode ? 'true' : 'false'}
+            data-debug={effectiveDebugMode ? 'true' : 'false'}
             className={groupClasses}
             onClick={() => {
               if (!item.disabled) {
@@ -195,7 +197,16 @@ export function ImageHotspotOverlay({
             }}
             onPointerDown={() => !item.disabled && setPressedId(item.id)}
             onPointerUp={() => setPressedId(null)}
-            onPointerCancel={() => setPressedId(null)}
+            onPointerCancel={(event) => {
+              setPressedId(null);
+              if (
+                activeId === item.id &&
+                typeof document !== 'undefined' &&
+                document.activeElement !== event.currentTarget
+              ) {
+                onActiveChange(null);
+              }
+            }}
             onFocus={() => !item.disabled && onActiveChange(item.id)}
             onBlur={() => {
               setPressedId((prev) => (prev === item.id ? null : prev));
@@ -227,14 +238,16 @@ export function ImageHotspotOverlay({
             item.hotspot.isSampleGeometry ? ' · SAMPLE' : ''
           }`;
           const labelWidth =
-            item.hotspot.label.length * 12.5 * unitScale + 40 * unitScale;
-          const debugWidth = debugMode
-            ? debugLine.length * 9.5 * unitScale + 44 * unitScale
+            item.hotspot.label.length * 13.5 * unitScale + 44 * unitScale;
+          const debugWidth = effectiveDebugMode
+            ? debugLine.length * 10 * unitScale + 44 * unitScale
             : 0;
           const pillWidth = Math.round(
             Math.max(150 * unitScale, labelWidth, debugWidth),
           );
-          const boxHeight = debugMode ? pillHeight + debugExtraHeight : pillHeight;
+          const boxHeight = effectiveDebugMode
+            ? pillHeight + debugExtraHeight
+            : pillHeight;
           const edgeMargin = 12 * unitScale;
           const clampedX = clampToRange(
             centroid.x,
@@ -247,14 +260,14 @@ export function ImageHotspotOverlay({
             svgViewBox.minY + svgViewBox.height - boxHeight / 2 - edgeMargin,
           );
 
-          const hideRestingOnSmallScreen = !debugMode && !isActive;
+          const hideRestingOnSmallScreen = !effectiveDebugMode && !isActive;
 
           return (
             <g
               key={`${item.id}-label`}
               className={hideRestingOnSmallScreen ? styles.labelGroupHiddenMobile : undefined}
             >
-              {debugMode
+              {effectiveDebugMode
                 ? item.hotspot.points.map((pt, index) => (
                     <circle
                       key={`${item.id}-pt-${index}`}
@@ -267,7 +280,7 @@ export function ImageHotspotOverlay({
                   ))
                 : null}
 
-              {debugMode ? (
+              {effectiveDebugMode ? (
                 <circle
                   cx={centroid.x}
                   cy={centroid.y}
@@ -294,13 +307,19 @@ export function ImageHotspotOverlay({
               />
               <text
                 x={clampedX}
-                y={debugMode ? clampedY - Math.round(11 * unitScale) : clampedY}
+                y={effectiveDebugMode ? clampedY - Math.round(11 * unitScale) : clampedY}
                 fontSize={labelFontSize}
-                className={`${styles.labelText} ${isActive ? styles.labelTextActive : ''}`}
+                className={[
+                  styles.labelText,
+                  isActive ? styles.labelTextActive : '',
+                  item.disabled ? styles.labelTextDisabled : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
               >
                 {item.hotspot.label}
               </text>
-              {debugMode ? (
+              {effectiveDebugMode ? (
                 <text
                   x={clampedX}
                   y={clampedY + Math.round(15 * unitScale)}

@@ -36,3 +36,20 @@ React + Vite + TypeScript, SVG overlays, CSS Modules + CSS custom properties (no
 **Status:** Accepted (Pre-Milestone 3)  
 On Windows inside sandboxed environments, Vitest's `ensureInstalled('jsdom')` check invokes `isPackageExists` with `process.cwd()` (without a trailing slash), causing `local-pkg`/`mlly` to walk upward to `C:\Users\<user>\package.json` and fail with `EPERM`, exiting with code `1` even when `jsdom` is installed and all tests pass.  
 To avoid adding extra dependencies while keeping `npm test` reliable and cross-platform, `package.json` runs `node scripts/run-vitest.mjs run` with `VITEST_SKIP_INSTALL_CHECKS=1` (`jsdom` remains explicitly declared in `devDependencies`). Direct `npx vitest run` invocations in restricted Windows sandboxes should likewise set `VITEST_SKIP_INSTALL_CHECKS=1`.
+
+## ADR-010 — Milestone 4 Motion & Asset Pipeline Decisions
+**Status:** Accepted (Milestone 4)  
+- **Motion (GSAP omitted for v0.1):** Restrained CSS transitions and directional `@keyframes` level reveals (`--duration-fast` / `--duration-base`, disabled cleanly via `@media (prefers-reduced-motion: reduce)`) cover v0.1 orientation without adding GSAP to the runtime bundle (`motion-design-gsap/SKILL.md`).
+- **Asset Optimization (`sharp` devDependency):** Added `sharp` strictly as a `devDependency` (0 bytes in runtime `dist/`) via `scripts/optimize-assets.mjs` to encode exact `43:24` (`2752×1536`) uncropped responsive **AVIF** and **WebP** derivatives into `public/assets/`, while preserving the supplied `reference-assets/aurelia-residence/*.png` originals unmodified.
+- **Asset Truthfulness:** All 6 supplied images (`2752×1536` actual dimensions, recorded in `src/data/asset-manifest.json`) are flagged `approvalStatus: "illustrative-concept"` and keep `isSampleGeometry: true` until real architectural hotspot mapping is verified.
+
+## ADR-011 — Hotspot Debug Gating in Production Builds
+**Status:** Accepted (Milestone 5)  
+- **Default Production Behavior:** Both the footer `Hotspot Debug` toggle UI and the `?debug=1` query-string activation are disabled by default when `import.meta.env.DEV` is `false`.
+- **Deliberate QA-Only Alternative:** A dedicated QA review build can opt into the Hotspot Debug inspector by setting `VITE_ENABLE_HOTSPOT_DEBUG=true` at build time (`isHotspotDebugEnabledInBuild()` in `src/app/debug-config.ts`). Default public/client production builds keep `VITE_ENABLE_HOTSPOT_DEBUG` unset so debug controls and `?debug=1` remain inactive.
+
+## ADR-012 — Source Asset Preservation and Backup Strategy
+**Status:** Accepted (Milestone 5)  
+- **Why Source PNGs Stay Outside Git History:** The six supplied master renders in `reference-assets/aurelia-residence/` total ~52.7 MB of binary PNGs (`2752×1536`, RGBA). Committing raw ~53 MB binary masters directly into standard Git objects bloats repository clone size indefinitely.
+- **Selected Strategy:** Preserve all originals untouched on disk in `reference-assets/aurelia-residence/`, explicitly exclude `reference-assets/` from standard Git commits via `.gitignore`, and record each original's exact filename, byte size, dimensions (`2752×1536`), and **SHA-256** checksum in `src/data/asset-manifest.json` (`scripts/optimize-assets.mjs`).
+- **Runtime & Backup Responsibility:** Runtime builds read only the compressed uncropped AVIF/WebP derivatives committed under `public/assets/`. Product Owner / Ops retains the master PNG archive in shared design storage (or an approved Git LFS bucket if team-wide versioned binary storage is adopted later).

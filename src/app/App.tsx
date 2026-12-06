@@ -10,17 +10,49 @@ import {
   selectRoom,
   serializeSelectionToHash,
 } from './exploration-state.ts';
-import type { Building, ExplorationSelection } from '../types/property.ts';
+import type {
+  Building,
+  ExplorationLevel,
+  ExplorationSelection,
+} from '../types/property.ts';
+import {
+  HOTSPOT_DEBUG_BUILD_ENABLED,
+  resolveInitialDebugMode,
+} from './debug-config.ts';
 import { AppShell } from '../components/layout/AppShell.tsx';
 import { Breadcrumbs } from '../components/navigation/Breadcrumbs.tsx';
 import { BuildingOverview } from '../components/building/BuildingOverview.tsx';
 import { FloorViewer } from '../components/floor/FloorViewer.tsx';
 import { ApartmentViewer } from '../components/apartment/ApartmentViewer.tsx';
 import { RoomGallery } from '../components/gallery/RoomGallery.tsx';
+import styles from './App.module.css';
 
 type AppProps = {
   building?: Building;
 };
+
+type NavDirection = 'none' | 'forward' | 'back';
+
+const LEVEL_DEPTH: Record<ExplorationLevel, number> = {
+  building: 0,
+  floor: 1,
+  apartment: 2,
+  room: 3,
+};
+
+function getNavDirection(
+  from: ExplorationLevel,
+  to: ExplorationLevel,
+): NavDirection {
+  const diff = LEVEL_DEPTH[to] - LEVEL_DEPTH[from];
+  if (diff > 0) {
+    return 'forward';
+  }
+  if (diff < 0) {
+    return 'back';
+  }
+  return 'forward';
+}
 
 export function App({ building = DEMO_BUILDING }: AppProps) {
   const [selection, setSelection] = useState<ExplorationSelection>(() => {
@@ -30,12 +62,18 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
     return resolveHashToExploration(window.location.hash, building).selection;
   });
 
+  const debugToolsAvailable = HOTSPOT_DEBUG_BUILD_ENABLED;
+
   const [debugMode, setDebugMode] = useState<boolean>(() => {
-    if (typeof window === 'undefined') {
+    if (!HOTSPOT_DEBUG_BUILD_ENABLED || typeof window === 'undefined') {
       return false;
     }
-    return new URLSearchParams(window.location.search).get('debug') === '1';
+    return resolveInitialDebugMode(window.location.search);
   });
+
+  const activeDebugMode = HOTSPOT_DEBUG_BUILD_ENABLED && debugMode;
+
+  const [navDirection, setNavDirection] = useState<NavDirection>('none');
 
   const selectionRef = useRef(selection);
   useEffect(() => {
@@ -48,10 +86,12 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
 
   const commitNavigation = useCallback((nextSelection: ExplorationSelection) => {
     const nextHash = serializeSelectionToHash(nextSelection);
-    const currentHash = serializeSelectionToHash(selectionRef.current);
+    const prevSelection = selectionRef.current;
+    const currentHash = serializeSelectionToHash(prevSelection);
 
     if (nextHash !== currentHash) {
       hasNavigatedRef.current = true;
+      setNavDirection(getNavDirection(prevSelection.level, nextSelection.level));
       setFocusShiftCount((count) => count + 1);
       selectionRef.current = nextSelection;
       setSelection(nextSelection);
@@ -79,7 +119,8 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
     const handleHashChange = () => {
       const resolved = resolveHashToExploration(window.location.hash, building);
       const resolvedHash = serializeSelectionToHash(resolved.selection);
-      const currentHash = serializeSelectionToHash(selectionRef.current);
+      const prevSelection = selectionRef.current;
+      const currentHash = serializeSelectionToHash(prevSelection);
 
       if (resolved.fellBackFromInvalidHash) {
         window.history.replaceState(null, '', serializeSelectionToHash(INITIAL_SELECTION));
@@ -87,6 +128,9 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
 
       if (resolvedHash !== currentHash) {
         hasNavigatedRef.current = true;
+        setNavDirection(
+          getNavDirection(prevSelection.level, resolved.selection.level),
+        );
         setFocusShiftCount((count) => count + 1);
         selectionRef.current = resolved.selection;
         setSelection(resolved.selection);
@@ -100,13 +144,16 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
 
   const resolved = resolveSelectionToExploration(selection, building);
   const shouldFocusHeading = hasNavigatedRef.current && focusShiftCount > 0;
+  const viewKey = serializeSelectionToHash(resolved.selection);
 
   return (
     <AppShell
       buildingName={building.name}
       demoNotice={building.demoNotice}
-      debugMode={debugMode}
-      onToggleDebug={() => setDebugMode((prev) => !prev)}
+      debugMode={activeDebugMode}
+      onToggleDebug={
+        debugToolsAvailable ? () => setDebugMode((prev) => !prev) : undefined
+      }
       onGoHome={() => commitNavigation(INITIAL_SELECTION)}
       navigationBar={
         <Breadcrumbs
@@ -120,60 +167,67 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
         />
       }
     >
-      {resolved.selection.level === 'building' ? (
-        <BuildingOverview
-          building={building}
-          focusHeadingOnMount={shouldFocusHeading}
-          onSelectFloor={(floorId) => commitNavigation(selectFloor(floorId))}
-        />
-      ) : null}
+      <div
+        key={viewKey}
+        className={styles.viewTransition}
+        data-nav-direction={navDirection}
+      >
+        {resolved.selection.level === 'building' ? (
+          <BuildingOverview
+            building={building}
+            debugMode={activeDebugMode}
+            focusHeadingOnMount={shouldFocusHeading}
+            onSelectFloor={(floorId) => commitNavigation(selectFloor(floorId))}
+          />
+        ) : null}
 
-      {resolved.selection.level === 'floor' && resolved.floor ? (
-        <FloorViewer
-          floor={resolved.floor}
-          debugMode={debugMode}
-          focusHeadingOnMount={shouldFocusHeading}
-          onSelectApartment={(apartmentId) =>
-            commitNavigation(selectApartment(resolved.floor!.id, apartmentId))
-          }
-          onBackToBuilding={() => commitNavigation(INITIAL_SELECTION)}
-        />
-      ) : null}
+        {resolved.selection.level === 'floor' && resolved.floor ? (
+          <FloorViewer
+            floor={resolved.floor}
+            debugMode={activeDebugMode}
+            focusHeadingOnMount={shouldFocusHeading}
+            onSelectApartment={(apartmentId) =>
+              commitNavigation(selectApartment(resolved.floor!.id, apartmentId))
+            }
+            onBackToBuilding={() => commitNavigation(INITIAL_SELECTION)}
+          />
+        ) : null}
 
-      {resolved.selection.level === 'apartment' &&
-      resolved.floor &&
-      resolved.apartment ? (
-        <ApartmentViewer
-          floor={resolved.floor}
-          apartment={resolved.apartment}
-          debugMode={debugMode}
-          focusHeadingOnMount={shouldFocusHeading}
-          onSelectRoom={(roomId) =>
-            commitNavigation(
-              selectRoom(resolved.floor!.id, resolved.apartment!.id, roomId),
-            )
-          }
-          onBackToFloor={() => commitNavigation(selectFloor(resolved.floor!.id))}
-        />
-      ) : null}
+        {resolved.selection.level === 'apartment' &&
+        resolved.floor &&
+        resolved.apartment ? (
+          <ApartmentViewer
+            floor={resolved.floor}
+            apartment={resolved.apartment}
+            debugMode={activeDebugMode}
+            focusHeadingOnMount={shouldFocusHeading}
+            onSelectRoom={(roomId) =>
+              commitNavigation(
+                selectRoom(resolved.floor!.id, resolved.apartment!.id, roomId),
+              )
+            }
+            onBackToFloor={() => commitNavigation(selectFloor(resolved.floor!.id))}
+          />
+        ) : null}
 
-      {resolved.selection.level === 'room' &&
-      resolved.floor &&
-      resolved.apartment &&
-      resolved.room ? (
-        <RoomGallery
-          key={resolved.room.id}
-          apartment={resolved.apartment}
-          room={resolved.room}
-          debugMode={debugMode}
-          focusHeadingOnMount={shouldFocusHeading}
-          onBackToApartment={() =>
-            commitNavigation(
-              selectApartment(resolved.floor!.id, resolved.apartment!.id),
-            )
-          }
-        />
-      ) : null}
+        {resolved.selection.level === 'room' &&
+        resolved.floor &&
+        resolved.apartment &&
+        resolved.room ? (
+          <RoomGallery
+            key={resolved.room.id}
+            apartment={resolved.apartment}
+            room={resolved.room}
+            debugMode={activeDebugMode}
+            focusHeadingOnMount={shouldFocusHeading}
+            onBackToApartment={() =>
+              commitNavigation(
+                selectApartment(resolved.floor!.id, resolved.apartment!.id),
+              )
+            }
+          />
+        ) : null}
+      </div>
     </AppShell>
   );
 }

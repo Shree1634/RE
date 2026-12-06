@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { HOTSPOT_DEBUG_BUILD_ENABLED } from '../../app/debug-config.ts';
 import type { ImageAsset } from '../../types/property.ts';
 import type { ImageMetrics } from '../hotspots/HotspotDebugBar.tsx';
 import styles from './ImageStage.module.css';
@@ -7,6 +8,7 @@ type ImageStageProps = {
   asset: ImageAsset;
   loadingMode?: 'eager' | 'lazy';
   fetchPriority?: 'high' | 'auto' | 'low';
+  progressiveHeroReveal?: boolean;
   variant?: 'default' | 'dark';
   overlay?: ReactNode;
   debugMode?: boolean;
@@ -24,23 +26,36 @@ type InnerMediaProps = {
   asset: ImageAsset;
   loadingMode: 'eager' | 'lazy';
   fetchPriority: 'high' | 'auto' | 'low';
+  progressiveHeroReveal: boolean;
   showAssetKey: boolean;
   onStatusChange: (status: StageLoadState) => void;
   onMetricsChange?: (metrics: ImageMetrics | null) => void;
+  onRetryLoaded?: () => void;
 };
+
+const SLOW_LOAD_THRESHOLD_MS = 4000;
 
 function ImageStageMedia({
   asset,
   loadingMode,
   fetchPriority,
+  progressiveHeroReveal,
   showAssetKey,
   onStatusChange,
   onMetricsChange,
+  onRetryLoaded,
 }: InnerMediaProps) {
   const [status, setStatus] = useState<StageLoadState>(
     asset.src.trim().length > 0 ? 'loading' : 'error',
   );
+  const [isSlowLoad, setIsSlowLoad] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const shouldRestoreErrorFocusRef = useRef(false);
+  const wasRetryingRef = useRef(false);
+
   const imgRef = useRef<HTMLImageElement>(null);
+  const loadingStatusRef = useRef<HTMLDivElement>(null);
+  const retryButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const img = imgRef.current;
@@ -59,26 +74,66 @@ function ImageStageMedia({
           ? { naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight }
           : null,
       );
-    } else {
-      onStatusChange('loading');
+      return;
     }
-  }, [asset.src, onMetricsChange, onStatusChange]);
+
+    onStatusChange('loading');
+    if (loadingMode !== 'eager') {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setIsSlowLoad(true);
+    }, SLOW_LOAD_THRESHOLD_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [asset.src, loadingMode, onMetricsChange, onStatusChange, retryCount]);
+
+  useEffect(() => {
+    if (status === 'error' && shouldRestoreErrorFocusRef.current) {
+      shouldRestoreErrorFocusRef.current = false;
+      retryButtonRef.current?.focus();
+    }
+  }, [status]);
 
   const handleLoad = () => {
     const img = imgRef.current;
+    shouldRestoreErrorFocusRef.current = false;
+    const recoveredFromRetry = wasRetryingRef.current;
+    wasRetryingRef.current = false;
     setStatus('loaded');
+    setIsSlowLoad(false);
     onStatusChange('loaded');
     onMetricsChange?.(
       img && img.naturalWidth > 0
         ? { naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight }
         : null,
     );
+    if (recoveredFromRetry) {
+      window.requestAnimationFrame(() => {
+        onRetryLoaded?.();
+      });
+    }
   };
 
   const handleError = () => {
+    wasRetryingRef.current = false;
     setStatus('error');
+    setIsSlowLoad(false);
     onStatusChange('error');
     onMetricsChange?.(null);
+  };
+
+  const handleRetry = () => {
+    shouldRestoreErrorFocusRef.current = true;
+    wasRetryingRef.current = true;
+    setIsSlowLoad(false);
+    setStatus('loading');
+    onStatusChange('loading');
+    setRetryCount((count) => count + 1);
+    window.requestAnimationFrame(() => {
+      loadingStatusRef.current?.focus({ preventScroll: true });
+    });
   };
 
   if (status === 'error') {
@@ -101,6 +156,16 @@ function ImageStageMedia({
         </svg>
         <p className={styles.fallbackTitle}>Visual pending — demo asset unavailable</p>
         <p className={styles.fallbackText}>{asset.alt}</p>
+        {asset.src.trim().length > 0 ? (
+          <button
+            ref={retryButtonRef}
+            type="button"
+            className={styles.retryButton}
+            onClick={handleRetry}
+          >
+            Retry Loading Visual
+          </button>
+        ) : null}
         {showAssetKey ? (
           <code className={styles.debugAssetKey}>
             asset:{asset.id} ({asset.src.trim() || 'empty src'})
@@ -110,32 +175,64 @@ function ImageStageMedia({
     );
   }
 
+  // Only initial building-hero paint bypasses the loading backdrop for immediate LCP; slow loads (>4s) and retries still surface accessible feedback.
+  const suppressInitialLoadingOverlay =
+    progressiveHeroReveal && retryCount === 0 && !isSlowLoad;
+  const showLoadingOverlay = status === 'loading' && !suppressInitialLoadingOverlay;
+  const hideWhileLoading = showLoadingOverlay;
+
+  const imgElement = (
+    <img
+      key={retryCount}
+      ref={imgRef}
+      className={`${styles.image} ${hideWhileLoading ? styles.imageHidden : ''}`}
+      src={asset.src}
+      srcSet={asset.srcSet}
+      sizes={asset.sizes}
+      alt={asset.alt}
+      width={asset.width}
+      height={asset.height}
+      loading={loadingMode}
+      decoding="async"
+      fetchPriority={fetchPriority}
+      onLoad={handleLoad}
+      onError={handleError}
+    />
+  );
+
   return (
     <>
-      {status === 'loading' ? (
+      {showLoadingOverlay ? (
         <div
+          ref={loadingStatusRef}
+          tabIndex={-1}
           className={`${styles.stateOverlay} ${styles.loadingState}`}
           role="status"
           aria-live="polite"
         >
-          <span>Loading visual…</span>
+          <span className={styles.loadingLabel}>Loading visual…</span>
+          {isSlowLoad ? (
+            <p className={styles.slowLoadNote}>
+              Still loading high-resolution architectural view…
+            </p>
+          ) : null}
         </div>
       ) : null}
-      <img
-        ref={imgRef}
-        className={`${styles.image} ${status === 'loading' ? styles.imageHidden : ''}`}
-        src={asset.src}
-        srcSet={asset.srcSet}
-        sizes={asset.sizes}
-        alt={asset.alt}
-        width={asset.width}
-        height={asset.height}
-        loading={loadingMode}
-        decoding="async"
-        fetchPriority={fetchPriority}
-        onLoad={handleLoad}
-        onError={handleError}
-      />
+      {asset.sources && asset.sources.length > 0 ? (
+        <picture className={styles.picture}>
+          {asset.sources.map((source) => (
+            <source
+              key={source.type}
+              type={source.type}
+              srcSet={source.srcSet}
+              sizes={source.sizes ?? asset.sizes}
+            />
+          ))}
+          {imgElement}
+        </picture>
+      ) : (
+        imgElement
+      )}
     </>
   );
 }
@@ -144,6 +241,7 @@ export function ImageStage({
   asset,
   loadingMode = 'lazy',
   fetchPriority = 'auto',
+  progressiveHeroReveal = false,
   variant = 'default',
   overlay,
   debugMode = false,
@@ -151,12 +249,11 @@ export function ImageStage({
   showMetadataNote = true,
   onImageMetrics,
 }: ImageStageProps) {
+  const effectiveDebugMode = HOTSPOT_DEBUG_BUILD_ENABLED && debugMode;
   const showAssetKey =
-    import.meta.env.DEV ||
-    debugMode ||
-    (typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get('debug') === '1');
+    HOTSPOT_DEBUG_BUILD_ENABLED && (import.meta.env.DEV || effectiveDebugMode);
 
+  const stageRef = useRef<HTMLDivElement>(null);
   const [mediaStatus, setMediaStatus] = useState<StageLoadState>(
     asset.src.trim().length > 0 ? 'loading' : 'error',
   );
@@ -166,52 +263,72 @@ export function ImageStage({
   const stageClassName =
     variant === 'dark' ? `${styles.stage} ${styles.stageDark}` : styles.stage;
 
-  const showPlaceholderChip =
-    asset.isPlaceholder && !emptyState && mediaStatus !== 'error';
+  const badgeLabel = (() => {
+    if (emptyState || mediaStatus === 'error') {
+      return null;
+    }
+    if (asset.isPlaceholder) {
+      return { text: 'Demo Placeholder', className: styles.placeholderTag };
+    }
+    if (asset.approvalStatus === 'illustrative-concept' || asset.isIllustrative) {
+      return { text: 'Illustrative Concept', className: styles.illustrativeTag };
+    }
+    return null;
+  })();
 
   const canShowOverlay =
     Boolean(overlay) &&
     !emptyState &&
-    mediaStatus !== 'error' &&
+    mediaStatus === 'loaded' &&
     asset.src.trim().length > 0;
 
-  const hasCaptionContent = Boolean(asset.caption) || showMetadataNote;
+  const showDevMeta =
+    HOTSPOT_DEBUG_BUILD_ENABLED && showMetadataNote && effectiveDebugMode;
+  const hasCaptionContent = Boolean(asset.caption) || showDevMeta;
 
   return (
     <figure className={figureClassName}>
       <div
+        ref={stageRef}
+        tabIndex={-1}
         className={stageClassName}
         style={{ aspectRatio: `${asset.width} / ${asset.height}` }}
         data-svg-viewbox={asset.svgViewBox.value}
       >
-        {showPlaceholderChip ? (
-          <span className={styles.placeholderTag}>Demo Placeholder</span>
+        {badgeLabel ? (
+          <span className={`${styles.statusBadge} ${badgeLabel.className}`}>
+            {badgeLabel.text}
+          </span>
         ) : null}
 
-        {emptyState ? (
-          <div
-            className={`${styles.stateOverlay} ${styles.fallbackState}`}
-            role="status"
-          >
-            <p className={styles.fallbackTitle}>{emptyState.title}</p>
-            <p className={styles.fallbackText}>{emptyState.message}</p>
-            {showAssetKey && !asset.src.trim() ? (
-              <code className={styles.debugAssetKey}>
-                asset:{asset.id} (empty src)
-              </code>
-            ) : null}
-          </div>
-        ) : (
-          <ImageStageMedia
-            key={`${asset.id}:${asset.src}`}
-            asset={asset}
-            loadingMode={loadingMode}
-            fetchPriority={fetchPriority}
-            showAssetKey={showAssetKey}
-            onStatusChange={setMediaStatus}
-            onMetricsChange={onImageMetrics}
-          />
-        )}
+        <div className={styles.mediaClip}>
+          {emptyState ? (
+            <div
+              className={`${styles.stateOverlay} ${styles.fallbackState}`}
+              role="status"
+            >
+              <p className={styles.fallbackTitle}>{emptyState.title}</p>
+              <p className={styles.fallbackText}>{emptyState.message}</p>
+              {showAssetKey && !asset.src.trim() ? (
+                <code className={styles.debugAssetKey}>
+                  asset:{asset.id} (empty src)
+                </code>
+              ) : null}
+            </div>
+          ) : (
+            <ImageStageMedia
+              key={`${asset.id}:${asset.src}`}
+              asset={asset}
+              loadingMode={loadingMode}
+              fetchPriority={fetchPriority}
+              progressiveHeroReveal={progressiveHeroReveal}
+              showAssetKey={showAssetKey}
+              onStatusChange={setMediaStatus}
+              onMetricsChange={onImageMetrics}
+              onRetryLoaded={() => stageRef.current?.focus({ preventScroll: true })}
+            />
+          )}
+        </div>
 
         {canShowOverlay ? (
           <div className={styles.overlaySlot} data-viewbox={asset.svgViewBox.value}>
@@ -223,7 +340,7 @@ export function ImageStage({
       {hasCaptionContent ? (
         <figcaption className={styles.captionRow}>
           {asset.caption ? <span>{asset.caption}</span> : <span />}
-          {showMetadataNote ? (
+          {showDevMeta ? (
             <span className={styles.metaSpec}>
               {asset.width}×{asset.height} · viewBox &ldquo;{asset.svgViewBox.value}&rdquo;
             </span>

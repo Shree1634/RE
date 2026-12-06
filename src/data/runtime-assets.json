@@ -1,0 +1,334 @@
+[
+  {
+    "id": "asset-building-demo-hero",
+    "role": "building-hero",
+    "approvalStatus": "illustrative-concept",
+    "isPlaceholder": false,
+    "isIllustrative": true,
+    "originalWidth": 2752,
+    "originalHeight": 1536,
+    "defaultSrc": "/assets/building/building-demo-hero-1376w.webp",
+    "derivatives": [
+      {
+        "format": "webp",
+        "width": 688,
+        "path": "/assets/building/building-demo-hero-688w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 688,
+        "path": "/assets/building/building-demo-hero-688w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1032,
+        "path": "/assets/building/building-demo-hero-1032w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1032,
+        "path": "/assets/building/building-demo-hero-1032w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1376,
+        "path": "/assets/building/building-demo-hero-1376w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1376,
+        "path": "/assets/building/building-demo-hero-1376w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 2064,
+        "path": "/assets/building/building-demo-hero-2064w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 2064,
+        "path": "/assets/building/building-demo-hero-2064w.avif"
+      }
+    ]
+  },
+  {
+    "id": "asset-building-intro-poster",
+    "role": "intro-video-poster",
+    "approvalStatus": "illustrative-concept",
+    "isPlaceholder": false,
+    "isIllustrative": true,
+    "originalWidth": 2752,
+    "originalHeight": 1536,
+    "defaultSrc": "/assets/building/building-demo-intro-poster-1376w.webp",
+    "derivatives": [
+      {
+        "format": "webp",
+        "width": 688,
+        "path": "/assets/building/building-demo-intro-poster-688w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 688,
+        "path": "/assets/building/building-demo-intro-poster-688w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1032,
+        "path": "/assets/building/building-demo-intro-poster-1032w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1032,
+        "path": "/assets/building/building-demo-intro-poster-1032w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1376,
+        "path": "/assets/building/building-demo-intro-poster-1376w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1376,
+        "path": "/assets/building/building-demo-intro-poster-1376w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 2064,
+        "path": "/assets/building/building-demo-intro-poster-2064w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 2064,
+        "path": "/assets/building/building-demo-intro-poster-2064w.avif"
+      }
+    ]
+  },
+  {
+    "id": "asset-building-demo-overview",
+    "role": "building-overview",
+    "approvalStatus": "illustrative-concept",
+    "isPlaceholder": false,
+    "isIllustrative": true,
+    "originalWidth": 2752,
+    "originalHeight": 1536,
+    "defaultSrc": "/assets/building/building-demo-overview-1376w.webp",
+    "derivatives": [
+      {
+        "format": "webp",
+        "width": 688,
+        "path": "/assets/building/building-demo-overview-688w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 688,
+        "path": "/assets/building/building-demo-overview-688w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1032,
+        "path": "/assets/building/building-demo-overview-1032w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1032,
+        "path": "/assets/building/building-demo-overview-1032w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1376,
+        "path": "/assets/building/building-demo-overview-1376w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1376,
+        "path": "/assets/building/building-demo-overview-1376w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 2064,
+        "path": "/assets/building/building-demo-overview-2064w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 2064,
+        "path": "/assets/building/building-demo-overview-2064w.avif"
+      }
+    ]
+  },
+  {
+    "id": "asset-floor-typical-overview",
+    "role": "floor-overview",
+    "approvalStatus": "illustrative-concept",
+    "isPlaceholder": false,
+    "isIllustrative": true,
+    "originalWidth": 2752,
+    "originalHeight": 1536,
+    "defaultSrc": "/assets/floors/floor-typical-overview-1376w.webp",
+    "derivatives": [
+      {
+        "format": "webp",
+        "width": 688,
+        "path": "/assets/floors/floor-typical-overview-688w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 688,
+        "path": "/assets/floors/floor-typical-overview-688w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1032,
+        "path": "/assets/floors/floor-typical-overview-1032w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1032,
+        "path": "/assets/floors/floor-typical-overview-1032w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1376,
+        "path": "/assets/floors/floor-typical-overview-1376w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1376,
+        "path": "/assets/floors/floor-typical-overview-1376w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 2064,
+        "path": "/assets/floors/floor-typical-overview-2064w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 2064,
+        "path": "/assets/floors/floor-typical-overview-2064w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 2752,
+        "path": "/assets/floors/floor-typical-overview-2752w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 2752,
+        "path": "/assets/floors/floor-typical-overview-2752w.avif"
+      }
+    ]
+  },
+  {
+    "id": "asset-apartment-layout-a-isometric",
+    "role": "apartment-isometric",
+    "approvalStatus": "illustrative-concept",
+    "isPlaceholder": false,
+    "isIllustrative": true,
+    "originalWidth": 2752,
+    "originalHeight": 1536,
+    "defaultSrc": "/assets/apartments/apartment-corner-isometric-1376w.webp",
+    "derivatives": [
+      {
+        "format": "webp",
+        "width": 688,
+        "path": "/assets/apartments/apartment-corner-isometric-688w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 688,
+        "path": "/assets/apartments/apartment-corner-isometric-688w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1032,
+        "path": "/assets/apartments/apartment-corner-isometric-1032w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1032,
+        "path": "/assets/apartments/apartment-corner-isometric-1032w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1376,
+        "path": "/assets/apartments/apartment-corner-isometric-1376w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1376,
+        "path": "/assets/apartments/apartment-corner-isometric-1376w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 2064,
+        "path": "/assets/apartments/apartment-corner-isometric-2064w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 2064,
+        "path": "/assets/apartments/apartment-corner-isometric-2064w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 2752,
+        "path": "/assets/apartments/apartment-corner-isometric-2752w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 2752,
+        "path": "/assets/apartments/apartment-corner-isometric-2752w.avif"
+      }
+    ]
+  },
+  {
+    "id": "asset-room-living-01",
+    "role": "room-gallery",
+    "approvalStatus": "illustrative-concept",
+    "isPlaceholder": false,
+    "isIllustrative": true,
+    "originalWidth": 2752,
+    "originalHeight": 1536,
+    "defaultSrc": "/assets/rooms/apartment-corner-living-01-1376w.webp",
+    "derivatives": [
+      {
+        "format": "webp",
+        "width": 688,
+        "path": "/assets/rooms/apartment-corner-living-01-688w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 688,
+        "path": "/assets/rooms/apartment-corner-living-01-688w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1032,
+        "path": "/assets/rooms/apartment-corner-living-01-1032w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1032,
+        "path": "/assets/rooms/apartment-corner-living-01-1032w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1376,
+        "path": "/assets/rooms/apartment-corner-living-01-1376w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1376,
+        "path": "/assets/rooms/apartment-corner-living-01-1376w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 2064,
+        "path": "/assets/rooms/apartment-corner-living-01-2064w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 2064,
+        "path": "/assets/rooms/apartment-corner-living-01-2064w.avif"
+      }
+    ]
+  }
+]

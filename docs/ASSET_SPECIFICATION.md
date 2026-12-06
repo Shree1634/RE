@@ -42,6 +42,11 @@ For each image, record:
 
 Preserve original supplied files. Optimized derivatives should use separate filenames or directories.
 
+### Milestone 4/5 Applied Pipeline (`reference-assets/` -> `public/assets/`)
+- **Supplied Masters (`reference-assets/aurelia-residence/`):** Six RGBA PNG renders (`building-front.png`, `entrance-gate.png`, `building-aerial.png`, `floor-overview.png`, `apartment-cutaway.png`, `living-room.png`). Actual verified dimensions on disk are `2752×1536` (`43:24` aspect ratio).
+- **Backup & Source Control Policy (`ADR-012`):** The `reference-assets/` directory is preserved untouched locally and excluded from Git commits via `.gitignore` to avoid ~52.7 MB binary bloat in Git history. Integrity and provenance (byte size, dimensions, SHA-256 digest, `approvalStatus`) are tracked in version control inside `src/data/asset-manifest.json`, while the Product Owner maintains the canonical PNG backup in shared asset storage (or optional Git LFS if enabled later).
+- **Derivative Generation:** `npm run assets:optimize` executes `scripts/optimize-assets.mjs` (`sharp`) to generate uncropped `43:24` responsive AVIF and WebP derivatives (`688w`, `1032w`, `1376w`, `2064w`, plus `2752w` for interactive hotspot plates) into `public/assets/{building,floors,apartments,rooms}/` alongside `src/data/runtime-assets.json`.
+
 ## 4. Hotspot coordinate handoff
 
 For each floor overview:

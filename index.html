@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
     <title>Aurelia Residence — Demo Architectural Explorer (Stickdev POC)</title>
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      imagesrcset="/assets/building/building-demo-hero-688w.avif 688w, /assets/building/building-demo-hero-1032w.avif 1032w, /assets/building/building-demo-hero-1376w.avif 1376w, /assets/building/building-demo-hero-2064w.avif 2064w"
+      imagesizes="(min-width: 1360px) 768px, (min-width: 960px) calc((100vw - 80px) * 0.6), calc(100vw - 32px)"
+      fetchpriority="high"
+    />
   </head>
   <body>
     <div id="root"></div>

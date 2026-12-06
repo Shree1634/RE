@@ -1,97 +1,86 @@
-# Stickdev Real Estate Experience — Engineering Pack v0.1
+# Stickdev Real Estate Experience POC (`v0.1`)
 
-**Purpose:** A separate, image-led React prototype for demonstrating a premium residential property experience.
+Image-led, client-side architectural property exploration prototype for **Aurelia Residence** (fictional demo residence):
 
-This pack defines the product scope, engineering authority, Antigravity custom agents, reusable skills, persistent rules, and five milestone prompts. It is a working baseline, not a claim that the product is production-ready.
+`Building Overview -> Floor Selection -> Floor Isometric Overview -> Apartment Selection -> Apartment Cutaway View -> Room Selection -> Room Gallery`
 
-## Product experience
+Built with React, TypeScript, Vite, CSS Modules, and exact `viewBox`-locked SVG hotspots. No backend, database, CRM, authentication, payment, CMS, analytics tracking, or real-time 3D runtime is included in `v0.1`.
 
-`Cinematic introduction → Building overview → Floor selection → Floor isometric overview → Apartment selection → Apartment isometric view → Room selection → Room gallery / optional 360° panorama`
+---
 
-The initial prototype uses supplied demo images and local sample data. It does not need a backend, authentication, payment processing, a CRM, or live property inventory.
+## Prerequisites & Quick Start
 
-## Important technical decision
+- **Node.js:** `v22+` (verified on Windows with `v22.19.0`)
+- **Package Manager:** `npm`
 
-The first version is **image-led, not a real-time 3D application**:
-- Use pre-rendered images for building, floor, and apartment views.
-- Use SVG polygons/paths as transparent clickable regions over those images.
-- Use ordinary image galleries for room images.
-- Treat a 360° room panorama as an optional enhancement, not a blocker.
-- Use short cinematic video only for the introductory sequence. Do not use generated video frames as the source of truth for clickable geometry.
-
-## Recommended stack
-
-- React + Vite + TypeScript
-- Tailwind CSS (only if it is already part of the agreed setup; otherwise use a minimal styling approach)
-- SVG overlays for hotspots
-- GSAP only where a meaningful transition/scroll effect is needed
-- WebP/AVIF responsive images; MP4/WebM for cinematic clips
-- Local typed data files for floors, apartments, rooms, and assets
-
-Do not add Three.js, a database, a CMS, authentication, or server infrastructure unless the CTO explicitly approves a scope change.
-
-## Quick start
-
-1. Create a **new, separate workspace/repository** for this prototype. Do not modify the existing Stickdev agency website.
-2. Copy the `.agents/` folder and `AGENTS.md` from this pack into the new project root.
-3. Copy the `docs/` folder into the new project root.
-4. Open the new project in Antigravity.
-5. Run Prompt 1 from `prompts/01_PROJECT_BOOTSTRAP.md`.
-6. Review the proposed plan before allowing implementation.
-7. Supply the demo building images when ready. Until then, use clearly labelled placeholders.
-
-## Repository layout
-
-```text
-stickdev-real-estate-poc/
-├── AGENTS.md
-├── docs/
-│   ├── PRODUCT_BRIEF.md
-│   ├── TECHNICAL_ARCHITECTURE.md
-│   ├── UX_FLOW_AND_INTERACTIONS.md
-│   ├── ASSET_SPECIFICATION.md
-│   ├── DATA_MODEL.md
-│   ├── QUALITY_SECURITY_AND_ACCESSIBILITY.md
-│   ├── ENGINEERING_GOVERNANCE.md
-│   └── DECISION_LOG.md
-├── .agents/
-│   ├── agents/
-│   ├── rules/
-│   └── skills/
-└── prompts/
-    ├── 01_PROJECT_BOOTSTRAP.md
-    ├── 02_FOUNDATION_AND_DESIGN_SYSTEM.md
-    ├── 03_INTERACTIVE_PROPERTY_EXPERIENCE.md
-    ├── 04_MOTION_RESPONSIVENESS_AND_OPTIMIZATION.md
-    └── 05_FINAL_QA_AND_HANDOFF.md
+```bash
+npm install
+npm run dev
 ```
 
-## Antigravity customization format
+Open the local Vite dev URL shown in the terminal. Browser Back/Forward and refresh synchronize via URL hash routes (`#/`, `#/floor/...`, `#/floor/.../apartment/...`, `#/floor/.../apartment/.../room/...`). Invalid route IDs fall back safely to the Building Overview.
 
-Current Google Antigravity documentation describes:
-- Workspace custom agents in `.agents/agents/`
-- Workspace skills in `.agents/skills/<skill-name>/SKILL.md`
-- Workspace rules in `.agents/rules/`
-- Root-level `AGENTS.md` / `GEMINI.md` as persistent instructions
+---
 
-Custom-agent and skill discovery can vary by Antigravity surface/version. After copying the files, inspect the Customizations panel and confirm each agent and skill is discovered. Do not assume a file was loaded merely because it exists.
+## Available Scripts
 
-Official references:
-- [Custom agents](https://antigravity.google/blog/introducing-custom-agents)
-- [Customization discovery](https://antigravity.google/docs/customization-discovery)
-- [Agent skills](https://antigravity.google/docs/skills?app=antigravity-ide)
-- [Rules](https://antigravity.google/docs/rules/?tab=ide)
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start Vite development server (`Hotspot Debug` enabled via `import.meta.env.DEV`) |
+| `npm run build` | Type-check (`tsc -b` / Vite build) and emit production bundle into `dist/` |
+| `npm run preview` | Serve the production `dist/` bundle locally for QA |
+| `npm run typecheck` | Run TypeScript compiler checks (`tsc --noEmit`) |
+| `npm run lint` | Run ESLint across the repository |
+| `npm test` | Run Vitest suite via `scripts/run-vitest.mjs` |
+| `npm run assets:optimize` | Regenerate uncropped AVIF/WebP derivatives in `public/assets/` and update `src/data/asset-manifest.json` + `src/data/runtime-assets.json` |
 
-## Definition of done for v0.1
+### Note on Windows Sandboxed Test Execution (`ADR-009`)
+`npm test` invokes `node scripts/run-vitest.mjs`, which sets `VITEST_SKIP_INSTALL_CHECKS=1` inside the child environment before spawning Vitest so Windows sandbox `EPERM` package-check errors do not interrupt test execution.
 
-A user can navigate through the complete sample journey using a mouse and keyboard:
-1. Open the demo building overview.
-2. Select a floor.
-3. See the corresponding floor image.
-4. Select one apartment from its visible hotspot.
-5. See the selected apartment's larger isometric image.
-6. Select a room.
-7. View that room's image gallery.
-8. Navigate backwards without losing the selected context unexpectedly.
+---
 
-All visual assets may initially be placeholders, but they must be clearly marked as demo assets and easy to replace through data configuration.
+## Hotspot Debug Mode & QA Builds (`ADR-011`)
+
+- **Development (`npm run dev`):** The footer **Hotspot Debug** toggle and `?debug=1` query parameter are enabled automatically when `import.meta.env.DEV` is `true`.
+- **Default Production (`npm run build`):** Both the `Hotspot Debug` UI control and `?debug=1` are disabled and hidden in production builds by default (`src/app/debug-config.ts`).
+- **Deliberate QA-Only Production Build:** To preview a production-bundled build with coordinate inspection enabled for hotspot mapping QA, set the build-time environment flag:
+
+```powershell
+# PowerShell
+$env:VITE_ENABLE_HOTSPOT_DEBUG = "true"
+npm run build
+npm run preview
+```
+
+Then append `?debug=1` or click **Hotspot Debug** in the footer. Unset `VITE_ENABLE_HOTSPOT_DEBUG` (or restart the shell) before building a client/public bundle.
+
+---
+
+## Asset Preservation, Backup Strategy & Replacement (`ADR-012`)
+
+### 1. Source Asset Preservation & Backup Policy
+- The six master architectural renders (`2752×1536` RGBA PNGs, ~52.7 MB total) reside locally in `reference-assets/aurelia-residence/` (`building-front.png`, `entrance-gate.png`, `building-aerial.png`, `floor-overview.png`, `apartment-cutaway.png`, `living-room.png`).
+- Originals are **never overwritten or cropped**.
+- `reference-assets/` is explicitly excluded from standard Git commits via `.gitignore` so large binary PNGs do not bloat Git history.
+- Every master asset's path, exact pixel dimensions, byte size, `approvalStatus`, and **SHA-256** digest are tracked in `src/data/asset-manifest.json`.
+- Keep the master PNG folder backed up in shared team asset storage (or adopt Git LFS in a future milestone if binary Git tracking is desired). Runtime deployment serves only the compressed derivatives under `public/assets/`.
+
+### 2. Current v0.1 Content & Truthfulness Status
+- All six supplied Aurelia Residence renders (`2752×1536`, exact `43:24` aspect ratio) are flagged `approvalStatus: "illustrative-concept"`.
+- Floor-to-apartment and apartment-to-room SVG polygons remain flagged `isSampleGeometry: true` because floor overview and apartment cutaway plates have not yet been CAD-verified as exact matched geometry.
+- **Intro Video (`Building.introVideo`):** `src` is intentionally empty (`""`) because no `.mp4`/`.webm` video asset has been supplied for `v0.1`. `ImageStage` already supports a muted, non-autoplay, postered `<video>` element with automatic poster fallback if `introVideo.src` is populated later.
+
+### 3. How to Replace Assets and Finalize SVG Hotspots
+1. Save uncropped replacement PNG/WebP master files into `reference-assets/aurelia-residence/` (preserving original filenames or updating `scripts/optimize-assets.mjs` source entries).
+2. Run `npm run assets:optimize` to regenerate responsive AVIF/WebP sets (`688w`, `1032w`, `1376w`, `2064w`, plus `2752w` for interactive plates) under `public/assets/` and refresh `src/data/asset-manifest.json` + `src/data/runtime-assets.json`.
+3. Update property metadata and `svgViewBox` dimensions (matching exact master pixel width/height) in `src/data/demo-property.ts`.
+4. Start `npm run dev` and open the **Hotspot Debug** overlay to click-capture or adjust normalized polygon points over the real floor and apartment images, then update the hotspot coordinates and flip `isSampleGeometry: false` / `approvalStatus: "approved"` once architecturally verified.
+
+---
+
+## Documentation Index
+
+- Project rules & governance: [AGENTS.md](AGENTS.md), [docs/ENGINEERING_GOVERNANCE.md](docs/ENGINEERING_GOVERNANCE.md)
+- Product & UX specs: [docs/PRODUCT_BRIEF.md](docs/PRODUCT_BRIEF.md), [docs/UX_FLOW_AND_INTERACTIONS.md](docs/UX_FLOW_AND_INTERACTIONS.md)
+- Architecture, Data & Assets: [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md), [docs/DATA_MODEL.md](docs/DATA_MODEL.md), [docs/ASSET_SPECIFICATION.md](docs/ASSET_SPECIFICATION.md)
+- Quality & Decision Log: [docs/QUALITY_SECURITY_AND_ACCESSIBILITY.md](docs/QUALITY_SECURITY_AND_ACCESSIBILITY.md), [docs/DECISION_LOG.md](docs/DECISION_LOG.md)

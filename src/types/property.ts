@@ -8,7 +8,7 @@ export type SvgViewBox = {
   minY: number;
   width: number;
   height: number;
-  /** Exact SVG viewBox attribute string matching source pixel dimensions, e.g. "0 0 1600 1000". */
+  /** Exact SVG viewBox attribute string matching source pixel dimensions, e.g. "0 0 2752 1536". */
   value: string;
 };
 
@@ -21,17 +21,31 @@ export type AssetRole =
   | 'intro-video-poster'
   | 'room-panorama';
 
+export type AssetApprovalStatus =
+  | 'placeholder'
+  | 'illustrative-concept'
+  | 'approved';
+
+export type ImageSource = {
+  type: 'image/avif' | 'image/webp';
+  srcSet: string;
+  sizes?: string;
+};
+
 export type ImageAsset = {
   id: string;
   src: string;
   srcSet?: string;
   sizes?: string;
+  sources?: ImageSource[];
   alt: string;
   width: number;
   height: number;
   svgViewBox: SvgViewBox;
   role: AssetRole;
+  approvalStatus?: AssetApprovalStatus;
   isPlaceholder: boolean;
+  isIllustrative?: boolean;
   caption?: string;
 };
 
@@ -123,6 +137,7 @@ export type Building = {
   isDemo: true;
   demoNotice: string;
   heroAsset: ImageAsset;
+  entranceAsset?: ImageAsset;
   overviewAsset: ImageAsset;
   introVideo?: VideoAsset;
   floorPlanTemplates?: Record<string, FloorPlanTemplate>;

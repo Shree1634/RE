@@ -61,8 +61,10 @@ export function RoomGallery({
       stage={
         activeAsset ? (
           <ImageStage
+            key={activeAsset.id}
             asset={activeAsset}
-            loadingMode="lazy"
+            loadingMode="eager"
+            fetchPriority="high"
             debugMode={debugMode}
           />
         ) : (
@@ -108,20 +110,26 @@ export function RoomGallery({
               <p className="sr-only" aria-live="polite">
                 Showing frame {safeIndex + 1} of {room.gallery.length}: {activeAsset?.alt}
               </p>
-              <div className={styles.actionGroup} aria-label="Gallery frame stepping">
+              <div
+                className={styles.actionGroup}
+                role="group"
+                aria-label="Gallery frame stepping"
+              >
                 <button
                   type="button"
                   className={layoutStyles.secondaryButton}
+                  aria-label="Previous gallery frame"
                   onClick={() => handleStep(-1)}
                 >
-                  ← Previous Frame
+                  ← Previous
                 </button>
                 <button
                   type="button"
                   className={layoutStyles.secondaryButton}
+                  aria-label="Next gallery frame"
                   onClick={() => handleStep(1)}
                 >
-                  Next Frame →
+                  Next →
                 </button>
               </div>
             </>

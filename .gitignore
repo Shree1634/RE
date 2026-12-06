@@ -28,3 +28,7 @@ coverage/
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Large unoptimized user-supplied source renders (preserved locally & tracked by SHA-256 in src/data/asset-manifest.json; see ADR-012 and README.md)
+reference-assets/
+

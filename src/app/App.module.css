@@ -1,0 +1,44 @@
+.viewTransition {
+  animation-duration: var(--duration-base);
+  animation-timing-function: var(--ease-standard);
+  animation-fill-mode: backwards;
+}
+
+.viewTransition[data-nav-direction='forward'] {
+  animation-name: levelEnterForward;
+}
+
+.viewTransition[data-nav-direction='back'] {
+  animation-name: levelEnterBack;
+}
+
+@keyframes levelEnterForward {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes levelEnterBack {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewTransition,
+  .viewTransition[data-nav-direction='forward'],
+  .viewTransition[data-nav-direction='back'] {
+    animation: none !important;
+    transform: none !important;
+  }
+}

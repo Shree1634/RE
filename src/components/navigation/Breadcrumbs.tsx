@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type {
   Apartment,
   Building,
@@ -38,6 +39,15 @@ export function Breadcrumbs({
   onNavigate,
   onBack,
 }: BreadcrumbsProps) {
+  const currentCrumbRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const el = currentCrumbRef.current;
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }, [level, floor?.id, apartment?.id, room?.id]);
+
   const crumbs: CrumbEntry[] = [
     {
       key: 'building',
@@ -98,7 +108,7 @@ export function Breadcrumbs({
             onClick={onBack}
           >
             <span aria-hidden="true">←</span>
-            <span>{backLabel}</span>
+            <span className={styles.backButtonLabel}>{backLabel}</span>
           </button>
         ) : null}
 
@@ -113,7 +123,11 @@ export function Breadcrumbs({
                   </span>
                 ) : null}
                 {isLast ? (
-                  <span className={styles.currentCrumb} aria-current="page">
+                  <span
+                    ref={currentCrumbRef}
+                    className={styles.currentCrumb}
+                    aria-current="page"
+                  >
                     {crumb.label}
                   </span>
                 ) : (

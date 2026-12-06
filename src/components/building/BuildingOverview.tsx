@@ -7,17 +7,20 @@ import styles from './BuildingOverview.module.css';
 
 type BuildingOverviewProps = {
   building: Building;
+  debugMode: boolean;
   focusHeadingOnMount?: boolean;
   onSelectFloor: (floorId: string) => void;
 };
 
 export function BuildingOverview({
   building,
+  debugMode,
   focusHeadingOnMount = false,
   onSelectFloor,
 }: BuildingOverviewProps) {
   const heroHeadingRef = useRef<HTMLHeadingElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [exteriorView, setExteriorView] = useState<'front' | 'entrance'>('front');
 
   useEffect(() => {
     if (focusHeadingOnMount) {
@@ -28,9 +31,9 @@ export function BuildingOverview({
   const hasIntroVideoSrc = Boolean(
     building.introVideo && building.introVideo.src.trim().length > 0 && !videoFailed,
   );
-  const introMediaAsset =
-    building.introVideo && !hasIntroVideoSrc
-      ? building.introVideo.poster
+  const activeHeroAsset =
+    exteriorView === 'entrance' && building.entranceAsset
+      ? building.entranceAsset
       : building.heroAsset;
 
   const handleExploreFloorsClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -81,17 +84,49 @@ export function BuildingOverview({
               </div>
             ) : (
               <ImageStage
-                asset={introMediaAsset}
+                key={activeHeroAsset.id}
+                asset={activeHeroAsset}
                 loadingMode="eager"
-                fetchPriority="high"
+                fetchPriority={exteriorView === 'front' ? 'high' : 'auto'}
+                progressiveHeroReveal={exteriorView === 'front'}
                 variant="dark"
-                showMetadataNote={false}
+                debugMode={debugMode}
+                showMetadataNote={debugMode}
               />
             )}
 
+            {!hasIntroVideoSrc && building.entranceAsset ? (
+              <div
+                className={styles.exteriorSwitcher}
+                role="group"
+                aria-label="Exterior introduction viewpoint"
+              >
+                <button
+                  type="button"
+                  aria-pressed={exteriorView === 'front'}
+                  className={`${styles.exteriorTab} ${
+                    exteriorView === 'front' ? styles.exteriorTabActive : ''
+                  }`}
+                  onClick={() => setExteriorView('front')}
+                >
+                  Front Elevation
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={exteriorView === 'entrance'}
+                  className={`${styles.exteriorTab} ${
+                    exteriorView === 'entrance' ? styles.exteriorTabActive : ''
+                  }`}
+                  onClick={() => setExteriorView('entrance')}
+                >
+                  Entrance Gate
+                </button>
+              </div>
+            ) : null}
+
             {building.introVideo && !hasIntroVideoSrc ? (
               <p className={styles.videoCaptionNote}>
-                Optional intro clip pending — displaying static deterministic hero poster.
+                Optional intro clip pending — displaying static deterministic exterior renders.
               </p>
             ) : null}
           </div>
@@ -129,19 +164,20 @@ export function BuildingOverview({
         eyebrow="Step 1 · Building Overview"
         title="Select a Floor"
         headingLevel="h2"
-        description="Choose a level below to open its floor overview. All figures, names, and placeholder graphics are fictional demonstration data."
+        description="Choose a level below to open its floor overview. Supplied imagery represents an illustrative concept only."
         badges={[`${building.floors.length} Demo Floors`, 'Image-Led POC']}
         stage={
           <ImageStage
             asset={building.overviewAsset}
             loadingMode="lazy"
-            fetchPriority="auto"
+            fetchPriority="low"
+            debugMode={debugMode}
           />
         }
       >
         <h3 className={layoutStyles.sectionHeading}>Available Demo Levels</h3>
         <p className={layoutStyles.sectionHint}>
-          Floor plans are not implied until supplied floor imagery is loaded.
+          Floor plates remain illustrative until final architectural drawings are mapped.
         </p>
 
         {building.floors.length === 0 ? (
@@ -152,7 +188,7 @@ export function BuildingOverview({
             </p>
           </div>
         ) : (
-          <div className={layoutStyles.selectorList}>
+          <ul className={layoutStyles.selectorList}>
             {building.floors.map((floor) => {
               const unitText =
                 floor.apartments.length > 0
@@ -161,26 +197,27 @@ export function BuildingOverview({
               const templateTag = floor.planTemplateId ? ' · Typical plate' : '';
 
               return (
-                <button
-                  key={floor.id}
-                  type="button"
-                  className={layoutStyles.selectorButton}
-                  onClick={() => onSelectFloor(floor.id)}
-                >
-                  <span className={layoutStyles.selectorLabelGroup}>
-                    <span className={layoutStyles.selectorTitle}>{floor.label}</span>
-                    <span className={layoutStyles.selectorSubtitle}>
-                      {unitText}
-                      {templateTag}
+                <li key={floor.id}>
+                  <button
+                    type="button"
+                    className={layoutStyles.selectorButton}
+                    onClick={() => onSelectFloor(floor.id)}
+                  >
+                    <span className={layoutStyles.selectorLabelGroup}>
+                      <span className={layoutStyles.selectorTitle}>{floor.label}</span>
+                      <span className={layoutStyles.selectorSubtitle}>
+                        {unitText}
+                        {templateTag}
+                      </span>
                     </span>
-                  </span>
-                  <span className={layoutStyles.selectorActionTag} aria-hidden="true">
-                    Open →
-                  </span>
-                </button>
+                    <span className={layoutStyles.selectorActionTag} aria-hidden="true">
+                      Open →
+                    </span>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </ExplorerLayout>
     </div>

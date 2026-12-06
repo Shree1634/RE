@@ -1,0 +1,691 @@
+{
+  "schemaVersion": 1,
+  "buildingId": "aurelia-demo-residence",
+  "note": "Originals in reference-assets/aurelia-residence/ are preserved untouched. Derivatives preserve exact source aspect ratio and uncropped framing.",
+  "assets": [
+    {
+      "id": "asset-building-demo-hero",
+      "role": "building-hero",
+      "deliveryPriority": "hero-preload",
+      "approvalStatus": "illustrative-concept",
+      "isPlaceholder": false,
+      "isIllustrative": true,
+      "sourceKind": "ai-concept-render",
+      "hotspotGeometryBasis": "none",
+      "parentEntities": [
+        {
+          "entityType": "building",
+          "entityId": "aurelia-demo-residence"
+        }
+      ],
+      "provenanceNotes": "User-supplied AI concept render (bottom-right Gemini mark preserved uncropped); architectural geometry unverified.",
+      "originalPath": "reference-assets/aurelia-residence/building-front.png",
+      "originalFilename": "building-front.png",
+      "originalMimeType": "image/png",
+      "originalWidth": 2752,
+      "originalHeight": 1536,
+      "aspectRatio": "43:24",
+      "aspectNumeric": 1.791667,
+      "svgViewBox": "0 0 2752 1536",
+      "originalSizeBytes": 8933351,
+      "originalSha256": "c45cd7e117f9fbd43b28968483e4a284eb414fed2d4f0acd5c6925931baf56de",
+      "cropPreserved": true,
+      "alphaStripped": true,
+      "defaultSrc": "/assets/building/building-demo-hero-1376w.webp",
+      "derivatives": [
+        {
+          "format": "webp",
+          "width": 688,
+          "height": 384,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-hero-688w.webp",
+          "sizeBytes": 53720,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 688,
+          "height": 384,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-hero-688w.avif",
+          "sizeBytes": 36359,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1032,
+          "height": 576,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-hero-1032w.webp",
+          "sizeBytes": 104360,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1032,
+          "height": 576,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-hero-1032w.avif",
+          "sizeBytes": 68911,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1376,
+          "height": 768,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-hero-1376w.webp",
+          "sizeBytes": 168194,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1376,
+          "height": 768,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-hero-1376w.avif",
+          "sizeBytes": 111408,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 2064,
+          "height": 1152,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-hero-2064w.webp",
+          "sizeBytes": 345342,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 2064,
+          "height": 1152,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-hero-2064w.avif",
+          "sizeBytes": 231118,
+          "quality": 62
+        }
+      ]
+    },
+    {
+      "id": "asset-building-intro-poster",
+      "role": "intro-video-poster",
+      "deliveryPriority": "lazy-on-demand",
+      "approvalStatus": "illustrative-concept",
+      "isPlaceholder": false,
+      "isIllustrative": true,
+      "sourceKind": "ai-concept-render",
+      "hotspotGeometryBasis": "none",
+      "parentEntities": [
+        {
+          "entityType": "building",
+          "entityId": "aurelia-demo-residence"
+        }
+      ],
+      "provenanceNotes": "User-supplied AI concept render (bottom-right Gemini mark preserved uncropped); architectural geometry unverified.",
+      "originalPath": "reference-assets/aurelia-residence/entrance-gate.png",
+      "originalFilename": "entrance-gate.png",
+      "originalMimeType": "image/png",
+      "originalWidth": 2752,
+      "originalHeight": 1536,
+      "aspectRatio": "43:24",
+      "aspectNumeric": 1.791667,
+      "svgViewBox": "0 0 2752 1536",
+      "originalSizeBytes": 9838772,
+      "originalSha256": "49a7ed94d22a2f3aa72c0570ce38a4a9b2ed77f803f04f79302969949cb4f1dd",
+      "cropPreserved": true,
+      "alphaStripped": true,
+      "defaultSrc": "/assets/building/building-demo-intro-poster-1376w.webp",
+      "derivatives": [
+        {
+          "format": "webp",
+          "width": 688,
+          "height": 384,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-intro-poster-688w.webp",
+          "sizeBytes": 55916,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 688,
+          "height": 384,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-intro-poster-688w.avif",
+          "sizeBytes": 39001,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1032,
+          "height": 576,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-intro-poster-1032w.webp",
+          "sizeBytes": 117722,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1032,
+          "height": 576,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-intro-poster-1032w.avif",
+          "sizeBytes": 84271,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1376,
+          "height": 768,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-intro-poster-1376w.webp",
+          "sizeBytes": 198688,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1376,
+          "height": 768,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-intro-poster-1376w.avif",
+          "sizeBytes": 144015,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 2064,
+          "height": 1152,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-intro-poster-2064w.webp",
+          "sizeBytes": 435848,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 2064,
+          "height": 1152,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-intro-poster-2064w.avif",
+          "sizeBytes": 312160,
+          "quality": 62
+        }
+      ]
+    },
+    {
+      "id": "asset-building-demo-overview",
+      "role": "building-overview",
+      "deliveryPriority": "lazy-on-demand",
+      "approvalStatus": "illustrative-concept",
+      "isPlaceholder": false,
+      "isIllustrative": true,
+      "sourceKind": "ai-concept-render",
+      "hotspotGeometryBasis": "none",
+      "parentEntities": [
+        {
+          "entityType": "building",
+          "entityId": "aurelia-demo-residence"
+        }
+      ],
+      "provenanceNotes": "User-supplied AI concept render (bottom-right Gemini mark preserved uncropped); architectural geometry unverified.",
+      "originalPath": "reference-assets/aurelia-residence/building-aerial.png",
+      "originalFilename": "building-aerial.png",
+      "originalMimeType": "image/png",
+      "originalWidth": 2752,
+      "originalHeight": 1536,
+      "aspectRatio": "43:24",
+      "aspectNumeric": 1.791667,
+      "svgViewBox": "0 0 2752 1536",
+      "originalSizeBytes": 10733267,
+      "originalSha256": "bb28ce7eceb2c7dd1639fc65d5a1b5b0603fbdc9518f2b7d30e9905b4dcf34ab",
+      "cropPreserved": true,
+      "alphaStripped": true,
+      "defaultSrc": "/assets/building/building-demo-overview-1376w.webp",
+      "derivatives": [
+        {
+          "format": "webp",
+          "width": 688,
+          "height": 384,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-overview-688w.webp",
+          "sizeBytes": 61488,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 688,
+          "height": 384,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-overview-688w.avif",
+          "sizeBytes": 43363,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1032,
+          "height": 576,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-overview-1032w.webp",
+          "sizeBytes": 131968,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1032,
+          "height": 576,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-overview-1032w.avif",
+          "sizeBytes": 91329,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1376,
+          "height": 768,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-overview-1376w.webp",
+          "sizeBytes": 230094,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1376,
+          "height": 768,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-overview-1376w.avif",
+          "sizeBytes": 158168,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 2064,
+          "height": 1152,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-overview-2064w.webp",
+          "sizeBytes": 540902,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 2064,
+          "height": 1152,
+          "aspectRatio": "43:24",
+          "path": "/assets/building/building-demo-overview-2064w.avif",
+          "sizeBytes": 368048,
+          "quality": 62
+        }
+      ]
+    },
+    {
+      "id": "asset-floor-typical-overview",
+      "role": "floor-overview",
+      "deliveryPriority": "lazy-on-demand",
+      "approvalStatus": "illustrative-concept",
+      "isPlaceholder": false,
+      "isIllustrative": true,
+      "sourceKind": "ai-concept-render",
+      "hotspotGeometryBasis": "sample-unverified",
+      "parentEntities": [
+        {
+          "entityType": "floorTemplate",
+          "entityId": "typical-residential-plate"
+        },
+        {
+          "entityType": "floor",
+          "entityId": "floor-01"
+        },
+        {
+          "entityType": "floor",
+          "entityId": "floor-02"
+        }
+      ],
+      "provenanceNotes": "User-supplied AI concept render (bottom-right Gemini mark preserved uncropped); architectural geometry unverified.",
+      "originalPath": "reference-assets/aurelia-residence/floor-overview.png",
+      "originalFilename": "floor-overview.png",
+      "originalMimeType": "image/png",
+      "originalWidth": 2752,
+      "originalHeight": 1536,
+      "aspectRatio": "43:24",
+      "aspectNumeric": 1.791667,
+      "svgViewBox": "0 0 2752 1536",
+      "originalSizeBytes": 7637214,
+      "originalSha256": "efa28bf907e90de261184b4a5d4fe173c53b2318f377d01c41157bc9e6cea820",
+      "cropPreserved": true,
+      "alphaStripped": true,
+      "defaultSrc": "/assets/floors/floor-typical-overview-1376w.webp",
+      "derivatives": [
+        {
+          "format": "webp",
+          "width": 688,
+          "height": 384,
+          "aspectRatio": "43:24",
+          "path": "/assets/floors/floor-typical-overview-688w.webp",
+          "sizeBytes": 32924,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 688,
+          "height": 384,
+          "aspectRatio": "43:24",
+          "path": "/assets/floors/floor-typical-overview-688w.avif",
+          "sizeBytes": 24872,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1032,
+          "height": 576,
+          "aspectRatio": "43:24",
+          "path": "/assets/floors/floor-typical-overview-1032w.webp",
+          "sizeBytes": 59032,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1032,
+          "height": 576,
+          "aspectRatio": "43:24",
+          "path": "/assets/floors/floor-typical-overview-1032w.avif",
+          "sizeBytes": 44132,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1376,
+          "height": 768,
+          "aspectRatio": "43:24",
+          "path": "/assets/floors/floor-typical-overview-1376w.webp",
+          "sizeBytes": 93070,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1376,
+          "height": 768,
+          "aspectRatio": "43:24",
+          "path": "/assets/floors/floor-typical-overview-1376w.avif",
+          "sizeBytes": 67986,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 2064,
+          "height": 1152,
+          "aspectRatio": "43:24",
+          "path": "/assets/floors/floor-typical-overview-2064w.webp",
+          "sizeBytes": 176512,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 2064,
+          "height": 1152,
+          "aspectRatio": "43:24",
+          "path": "/assets/floors/floor-typical-overview-2064w.avif",
+          "sizeBytes": 129338,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 2752,
+          "height": 1536,
+          "aspectRatio": "43:24",
+          "path": "/assets/floors/floor-typical-overview-2752w.webp",
+          "sizeBytes": 288814,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 2752,
+          "height": 1536,
+          "aspectRatio": "43:24",
+          "path": "/assets/floors/floor-typical-overview-2752w.avif",
+          "sizeBytes": 209166,
+          "quality": 62
+        }
+      ]
+    },
+    {
+      "id": "asset-apartment-layout-a-isometric",
+      "role": "apartment-isometric",
+      "deliveryPriority": "lazy-on-demand",
+      "approvalStatus": "illustrative-concept",
+      "isPlaceholder": false,
+      "isIllustrative": true,
+      "sourceKind": "ai-concept-render",
+      "hotspotGeometryBasis": "sample-unverified",
+      "parentEntities": [
+        {
+          "entityType": "apartmentLayout",
+          "entityId": "layout-corner-residence"
+        },
+        {
+          "entityType": "apartment",
+          "entityId": "apt-f01-a01"
+        },
+        {
+          "entityType": "apartment",
+          "entityId": "apt-f02-a01"
+        }
+      ],
+      "provenanceNotes": "User-supplied AI concept render (bottom-right Gemini mark preserved uncropped); architectural geometry unverified.",
+      "originalPath": "reference-assets/aurelia-residence/apartment-cutaway.png",
+      "originalFilename": "apartment-cutaway.png",
+      "originalMimeType": "image/png",
+      "originalWidth": 2752,
+      "originalHeight": 1536,
+      "aspectRatio": "43:24",
+      "aspectNumeric": 1.791667,
+      "svgViewBox": "0 0 2752 1536",
+      "originalSizeBytes": 6926397,
+      "originalSha256": "e74e3c7877edbb8c564db32f74b661659dd0ac34355a47e714312b2e74edb07a",
+      "cropPreserved": true,
+      "alphaStripped": true,
+      "defaultSrc": "/assets/apartments/apartment-corner-isometric-1376w.webp",
+      "derivatives": [
+        {
+          "format": "webp",
+          "width": 688,
+          "height": 384,
+          "aspectRatio": "43:24",
+          "path": "/assets/apartments/apartment-corner-isometric-688w.webp",
+          "sizeBytes": 20804,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 688,
+          "height": 384,
+          "aspectRatio": "43:24",
+          "path": "/assets/apartments/apartment-corner-isometric-688w.avif",
+          "sizeBytes": 16054,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1032,
+          "height": 576,
+          "aspectRatio": "43:24",
+          "path": "/assets/apartments/apartment-corner-isometric-1032w.webp",
+          "sizeBytes": 39190,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1032,
+          "height": 576,
+          "aspectRatio": "43:24",
+          "path": "/assets/apartments/apartment-corner-isometric-1032w.avif",
+          "sizeBytes": 29613,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1376,
+          "height": 768,
+          "aspectRatio": "43:24",
+          "path": "/assets/apartments/apartment-corner-isometric-1376w.webp",
+          "sizeBytes": 61754,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1376,
+          "height": 768,
+          "aspectRatio": "43:24",
+          "path": "/assets/apartments/apartment-corner-isometric-1376w.avif",
+          "sizeBytes": 45902,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 2064,
+          "height": 1152,
+          "aspectRatio": "43:24",
+          "path": "/assets/apartments/apartment-corner-isometric-2064w.webp",
+          "sizeBytes": 117610,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 2064,
+          "height": 1152,
+          "aspectRatio": "43:24",
+          "path": "/assets/apartments/apartment-corner-isometric-2064w.avif",
+          "sizeBytes": 87461,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 2752,
+          "height": 1536,
+          "aspectRatio": "43:24",
+          "path": "/assets/apartments/apartment-corner-isometric-2752w.webp",
+          "sizeBytes": 188914,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 2752,
+          "height": 1536,
+          "aspectRatio": "43:24",
+          "path": "/assets/apartments/apartment-corner-isometric-2752w.avif",
+          "sizeBytes": 139418,
+          "quality": 62
+        }
+      ]
+    },
+    {
+      "id": "asset-room-living-01",
+      "role": "room-gallery",
+      "deliveryPriority": "lazy-on-demand",
+      "approvalStatus": "illustrative-concept",
+      "isPlaceholder": false,
+      "isIllustrative": true,
+      "sourceKind": "ai-concept-render",
+      "hotspotGeometryBasis": "none",
+      "parentEntities": [
+        {
+          "entityType": "roomTemplate",
+          "entityId": "living-salon"
+        },
+        {
+          "entityType": "room",
+          "entityId": "apt-f01-a01-living-salon"
+        },
+        {
+          "entityType": "room",
+          "entityId": "apt-f02-a01-living-salon"
+        }
+      ],
+      "provenanceNotes": "User-supplied AI concept render (bottom-right Gemini mark preserved uncropped); architectural geometry unverified.",
+      "originalPath": "reference-assets/aurelia-residence/living-room.png",
+      "originalFilename": "living-room.png",
+      "originalMimeType": "image/png",
+      "originalWidth": 2752,
+      "originalHeight": 1536,
+      "aspectRatio": "43:24",
+      "aspectNumeric": 1.791667,
+      "svgViewBox": "0 0 2752 1536",
+      "originalSizeBytes": 8638181,
+      "originalSha256": "0a49f63f1aa438bacc87434df4ce6ba49949bc66af535a88abd4531b44410ee9",
+      "cropPreserved": true,
+      "alphaStripped": true,
+      "defaultSrc": "/assets/rooms/apartment-corner-living-01-1376w.webp",
+      "derivatives": [
+        {
+          "format": "webp",
+          "width": 688,
+          "height": 384,
+          "aspectRatio": "43:24",
+          "path": "/assets/rooms/apartment-corner-living-01-688w.webp",
+          "sizeBytes": 28282,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 688,
+          "height": 384,
+          "aspectRatio": "43:24",
+          "path": "/assets/rooms/apartment-corner-living-01-688w.avif",
+          "sizeBytes": 21014,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1032,
+          "height": 576,
+          "aspectRatio": "43:24",
+          "path": "/assets/rooms/apartment-corner-living-01-1032w.webp",
+          "sizeBytes": 57996,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1032,
+          "height": 576,
+          "aspectRatio": "43:24",
+          "path": "/assets/rooms/apartment-corner-living-01-1032w.avif",
+          "sizeBytes": 42138,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1376,
+          "height": 768,
+          "aspectRatio": "43:24",
+          "path": "/assets/rooms/apartment-corner-living-01-1376w.webp",
+          "sizeBytes": 101938,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1376,
+          "height": 768,
+          "aspectRatio": "43:24",
+          "path": "/assets/rooms/apartment-corner-living-01-1376w.avif",
+          "sizeBytes": 74037,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 2064,
+          "height": 1152,
+          "aspectRatio": "43:24",
+          "path": "/assets/rooms/apartment-corner-living-01-2064w.webp",
+          "sizeBytes": 239424,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 2064,
+          "height": 1152,
+          "aspectRatio": "43:24",
+          "path": "/assets/rooms/apartment-corner-living-01-2064w.avif",
+          "sizeBytes": 170365,
+          "quality": 62
+        }
+      ]
+    }
+  ]
+}

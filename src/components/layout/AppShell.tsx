@@ -5,7 +5,7 @@ type AppShellProps = {
   buildingName: string;
   demoNotice: string;
   debugMode: boolean;
-  onToggleDebug: () => void;
+  onToggleDebug?: () => void;
   onGoHome: () => void;
   navigationBar?: ReactNode;
   children: ReactNode;
@@ -63,16 +63,18 @@ export function AppShell({
         <div className={styles.footerInner}>
           <div className={styles.footerTools}>
             <p className={styles.footerNote}>{demoNotice}</p>
-            <button
-              type="button"
-              aria-pressed={debugMode}
-              className={`${styles.debugToggleButton} ${
-                debugMode ? styles.debugToggleButtonActive : ''
-              }`}
-              onClick={onToggleDebug}
-            >
-              Hotspot Debug: {debugMode ? 'On' : 'Off'}
-            </button>
+            {onToggleDebug ? (
+              <button
+                type="button"
+                aria-pressed={debugMode}
+                className={`${styles.debugToggleButton} ${
+                  debugMode ? styles.debugToggleButtonActive : ''
+                }`}
+                onClick={onToggleDebug}
+              >
+                Hotspot Debug: {debugMode ? 'On' : 'Off'}
+              </button>
+            ) : null}
           </div>
         </div>
       </footer>

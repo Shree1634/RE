@@ -68,7 +68,7 @@ export function ApartmentViewer({
       <h2 className={layoutStyles.sectionHeading}>Rooms in {apartment.label}</h2>
       {hasRooms ? (
         <p className={layoutStyles.sectionHint}>
-          Hovering or focusing a room below highlights its cutaway hotspot.
+          Tap a highlighted room on the cutaway or choose from the list below.
         </p>
       ) : null}
 
@@ -80,7 +80,7 @@ export function ApartmentViewer({
           </p>
           <button
             type="button"
-            className={layoutStyles.secondaryButton}
+            className={`${layoutStyles.secondaryButton} ${layoutStyles.backAction}`}
             onClick={onBackToFloor}
           >
             ← Back to {floor.shortLabel}
@@ -132,7 +132,7 @@ export function ApartmentViewer({
 
           <button
             type="button"
-            className={layoutStyles.secondaryButton}
+            className={`${layoutStyles.secondaryButton} ${layoutStyles.backAction}`}
             onClick={onBackToFloor}
           >
             ← Back to {floor.shortLabel}

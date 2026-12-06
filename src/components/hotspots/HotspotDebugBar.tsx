@@ -59,7 +59,7 @@ export function HotspotDebugBar({
     }
     return aspectMismatch
       ? `Aspect mismatch (${imageMetrics.naturalWidth}×${imageMetrics.naturalHeight})`
-      : `Aligned (${imageMetrics.naturalWidth}×${imageMetrics.naturalHeight})`;
+      : `Aspect aligned · ${asset.width}×${asset.height} (img ${imageMetrics.naturalWidth}×${imageMetrics.naturalHeight})`;
   })();
 
   const isHealthy =

@@ -1,47 +1,72 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DEMO_BUILDING } from '../data/demo-property.ts';
 import { App } from './App.tsx';
 
-describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () => {
+function finishVisibleImageLoads() {
+  for (const img of screen.queryAllByRole('img')) {
+    fireEvent.load(img);
+  }
+}
+
+describe('App exploration, SVG hotspots, responsive media & URL hash sync', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '#/');
   });
 
   it('navigates Building -> Floor (SVG hotspot) -> Apartment (SVG hotspot) -> Room Gallery -> Back', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    const { container } = render(<App />);
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Aurelia Residence' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Demo Concept')).toBeInTheDocument();
 
+    // Switch exterior viewpoint in Building intro band
+    const entranceBtn = screen.getByRole('button', { name: 'Entrance Gate' });
+    await user.click(entranceBtn);
+    expect(entranceBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('img', {
+        name: /Aurelia Residence illustrative gated driveway/i,
+      }),
+    ).toBeInTheDocument();
+
     // Select Floor 01
     await user.click(
       screen.getByRole('button', { name: /Level 01 — Lower Residential Plate/i }),
     );
     expect(window.location.hash).toBe('#/floor/floor-01');
+    expect(
+      container.querySelector('[data-nav-direction]'),
+    ).toHaveAttribute('data-nav-direction', 'forward');
+    finishVisibleImageLoads();
 
-    // Select Apartment 01 directly via its SVG hotspot region inside the floor overlay
+    // Select Apartment 01 directly via its 2752x1536 SVG hotspot region
     const floorHotspots = screen.getByRole('group', {
       name: /Level 01 — Lower Residential Plate apartment hotspots/i,
     });
-    expect(floorHotspots).toHaveAttribute('viewBox', '0 0 1600 1000');
+    expect(floorHotspots).toHaveAttribute('viewBox', '0 0 2752 1536');
 
     await user.click(
       within(floorHotspots).getByRole('button', { name: /Floor 01 · Unit 01/i }),
     );
     expect(window.location.hash).toBe('#/floor/floor-01/apartment/apt-f01-a01');
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Floor 01 · Unit 01' }),
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Floor 01 · Unit 01 (Illustrative Corner)',
+      }),
     ).toBeInTheDocument();
+    finishVisibleImageLoads();
 
-    // Select Living & Dining Area directly via its SVG hotspot region inside the apartment overlay
+    // Select Living & Dining Area directly via its 2752x1536 SVG hotspot region
     const roomHotspots = screen.getByRole('group', {
-      name: /Floor 01 · Unit 01 room hotspots/i,
+      name: /Floor 01 · Unit 01 \(Illustrative Corner\) room hotspots/i,
     });
-    expect(roomHotspots).toHaveAttribute('viewBox', '0 0 1600 1000');
+    expect(roomHotspots).toHaveAttribute('viewBox', '0 0 2752 1536');
 
     await user.click(
       within(roomHotspots).getByRole('button', { name: /Living & Dining Area/i }),
@@ -53,8 +78,8 @@ describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () =>
       screen.getByRole('heading', { level: 1, name: 'Living & Dining Area' }),
     ).toBeInTheDocument();
 
-    // Step gallery frames via Next Frame button
-    await user.click(screen.getByRole('button', { name: /Next Frame/i }));
+    // Step gallery frames via Next button
+    await user.click(screen.getByRole('button', { name: /Next gallery frame/i }));
     expect(screen.getByRole('button', { name: /Frame 2/i })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -66,6 +91,9 @@ describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () =>
       within(nav).getByRole('button', { name: /Back to Floor 01 · Unit 01/i }),
     );
     expect(window.location.hash).toBe('#/floor/floor-01/apartment/apt-f01-a01');
+    expect(
+      container.querySelector('[data-nav-direction]'),
+    ).toHaveAttribute('data-nav-direction', 'back');
 
     // Breadcrumb jump directly back to Building
     await user.click(within(nav).getByRole('button', { name: 'Aurelia Residence' }));
@@ -79,6 +107,7 @@ describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () =>
     const user = userEvent.setup();
     window.history.replaceState(null, '', '#/floor/floor-01');
     render(<App />);
+    finishVisibleImageLoads();
 
     const floorHotspots = screen.getByRole('group', {
       name: /Level 01 — Lower Residential Plate apartment hotspots/i,
@@ -93,13 +122,11 @@ describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () =>
     expect(listButton2).toBeDefined();
     expect(svgHotspot2).toHaveAttribute('data-active', 'false');
 
-    // Focusing off-image list button activates corresponding SVG polygon
     act(() => {
       listButton2!.focus();
     });
     expect(svgHotspot2).toHaveAttribute('data-active', 'true');
 
-    // Toggle Hotspot Debug Inspector on from footer
     await user.click(screen.getByRole('button', { name: /Hotspot Debug: Off/i }));
     const inspector = screen.getByRole('region', {
       name: 'Developer hotspot alignment inspector',
@@ -108,7 +135,6 @@ describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () =>
     expect(within(inspector).getByText(/apt-f01-a01-hotspot/i)).toBeInTheDocument();
     expect(svgHotspot2).toHaveAttribute('data-debug', 'true');
 
-    // Debug inspector rows are interactive buttons (can navigate on click)
     await user.click(
       within(inspector).getByRole('button', { name: /apt-f01-a01-hotspot/i }),
     );
@@ -124,7 +150,10 @@ describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () =>
     render(<App />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Floor 02 · Unit 02' }),
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Floor 02 · Unit 02 (Placeholder Wing)',
+      }),
     ).toBeInTheDocument();
 
     act(() => {
@@ -189,7 +218,6 @@ describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () =>
       screen.getByRole('heading', { level: 1, name: 'Aurelia Residence' }),
     ).toBeInTheDocument();
 
-    // Navigate via off-image buttons into empty room gallery
     await user.click(
       screen.getByRole('button', { name: /Level 01 — Lower Residential Plate/i }),
     );
@@ -199,12 +227,12 @@ describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () =>
     await user.click(listApt1!);
 
     const listStudy = within(screen.getByRole('main'))
-      .getAllByRole('button', { name: /Study \/ Gallery Pending/i })
+      .getAllByRole('button', { name: /Secondary Suite \/ Gallery Pending/i })
       .find((el) => el.tagName === 'BUTTON');
     await user.click(listStudy!);
 
     expect(
-      screen.getByText('No gallery media for Study / Gallery Pending yet'),
+      screen.getByText('No gallery media for Secondary Suite / Gallery Pending yet'),
     ).toBeInTheDocument();
 
     await user.click(
@@ -213,7 +241,39 @@ describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () =>
       }),
     );
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Floor 01 · Unit 01' }),
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Floor 01 · Unit 01 (Illustrative Corner)',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('renders muted postered intro video when supplied and falls back to poster on source error', () => {
+    const withVideo = {
+      ...DEMO_BUILDING,
+      introVideo: {
+        ...DEMO_BUILDING.introVideo!,
+        src: '/assets/mock-intro.mp4',
+      },
+    };
+    const { container } = render(<App building={withVideo} />);
+
+    const video = container.querySelector('video');
+    const source = container.querySelector('video source');
+    expect(video).not.toBeNull();
+    expect(video).not.toHaveAttribute('autoplay');
+    expect((video as HTMLVideoElement).muted).toBe(true);
+    expect(video).toHaveAttribute('controls');
+    expect(video).toHaveAttribute(
+      'poster',
+      '/assets/building/building-demo-intro-poster-1376w.webp',
+    );
+    expect(source).not.toBeNull();
+
+    fireEvent.error(source!);
+    expect(container.querySelector('video')).toBeNull();
+    expect(
+      screen.getByText(/displaying static deterministic exterior renders/i),
     ).toBeInTheDocument();
   });
 
@@ -221,6 +281,7 @@ describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () =>
     const user = userEvent.setup();
     window.history.replaceState(null, '', '#/floor/floor-01');
     render(<App />);
+    finishVisibleImageLoads();
 
     const floorHotspots = screen.getByRole('group', {
       name: /Level 01 — Lower Residential Plate apartment hotspots/i,
@@ -237,7 +298,10 @@ describe('App exploration, SVG hotspots, debug inspector & URL hash sync', () =>
     await user.keyboard('{Enter}');
     expect(window.location.hash).toBe('#/floor/floor-01/apartment/apt-f01-a01');
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Floor 01 · Unit 01' }),
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Floor 01 · Unit 01 (Illustrative Corner)',
+      }),
     ).toHaveFocus();
   });
 });

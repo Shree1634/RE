@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { HOTSPOT_DEBUG_BUILD_ENABLED } from '../../app/debug-config.ts';
 import type { ImageAsset, Point } from '../../types/property.ts';
 import { ImageStage } from '../media/ImageStage.tsx';
 import { HotspotDebugBar, type ImageMetrics } from './HotspotDebugBar.tsx';
@@ -40,7 +41,8 @@ export function InteractiveHotspotStage({
     <div>
       <ImageStage
         asset={asset}
-        loadingMode="lazy"
+        loadingMode="eager"
+        fetchPriority="high"
         debugMode={debugMode}
         emptyState={emptyState}
         onImageMetrics={setImageMetrics}
@@ -61,12 +63,12 @@ export function InteractiveHotspotStage({
         }
       />
 
-      {debugMode ? (
+      {HOTSPOT_DEBUG_BUILD_ENABLED && debugMode ? (
         <HotspotDebugBar
           asset={asset}
           items={items}
           imageMetrics={imageMetrics}
-          cursorPoint={debugMode ? cursorPoint : null}
+          cursorPoint={cursorPoint}
           activeId={activeId}
           onActiveChange={onActiveChange}
           onSelect={onSelect}

@@ -1,138 +1,207 @@
+import runtimeAssets from './runtime-assets.json';
 import {
   createSvgViewBox,
   type Apartment,
   type ApartmentLayoutTemplate,
+  type AssetApprovalStatus,
   type Building,
   type Floor,
   type FloorPlanTemplate,
   type GalleryAsset,
   type ImageAsset,
+  type ImageSource,
   type Room,
 } from '../types/property.ts';
 
-function makeImageAsset(
-  params: Omit<ImageAsset, 'svgViewBox'>,
+const HERO_SIZES =
+  '(min-width: 1360px) 768px, (min-width: 960px) calc((100vw - 80px) * 0.6), calc(100vw - 32px)';
+const STAGE_SIZES =
+  '(min-width: 1360px) 910px, (min-width: 960px) calc(72vw - 72px), calc(100vw - 32px)';
+
+type RuntimeAssetEntry = (typeof runtimeAssets)[number];
+
+function buildImageAssetFromManifest(
+  assetId: string,
+  options: {
+    alt: string;
+    sizes: string;
+    caption?: string;
+  },
+): ImageAsset {
+  const entry: RuntimeAssetEntry | undefined = runtimeAssets.find(
+    (item) => item.id === assetId,
+  );
+  if (!entry) {
+    throw new Error(`Missing manifest entry for asset ID: ${assetId}`);
+  }
+
+  const avifSrcSet = entry.derivatives
+    .filter((d) => d.format === 'avif')
+    .map((d) => `${d.path} ${d.width}w`)
+    .join(', ');
+  const webpSrcSet = entry.derivatives
+    .filter((d) => d.format === 'webp')
+    .map((d) => `${d.path} ${d.width}w`)
+    .join(', ');
+
+  const sources: ImageSource[] = [];
+  if (avifSrcSet) {
+    sources.push({ type: 'image/avif', srcSet: avifSrcSet, sizes: options.sizes });
+  }
+  if (webpSrcSet) {
+    sources.push({ type: 'image/webp', srcSet: webpSrcSet, sizes: options.sizes });
+  }
+
+  return {
+    id: entry.id,
+    src: entry.defaultSrc,
+    srcSet: webpSrcSet || undefined,
+    sizes: options.sizes,
+    sources: sources.length > 0 ? sources : undefined,
+    alt: options.alt,
+    width: entry.originalWidth,
+    height: entry.originalHeight,
+    svgViewBox: createSvgViewBox(entry.originalWidth, entry.originalHeight),
+    role: entry.role as ImageAsset['role'],
+    approvalStatus: entry.approvalStatus as AssetApprovalStatus,
+    isPlaceholder: entry.isPlaceholder,
+    isIllustrative: entry.isIllustrative,
+    caption: options.caption,
+  };
+}
+
+function makePlaceholderAsset(
+  params: Omit<ImageAsset, 'svgViewBox' | 'approvalStatus'>,
 ): ImageAsset {
   return {
     ...params,
+    approvalStatus: 'placeholder',
     svgViewBox: createSvgViewBox(params.width, params.height),
   };
 }
 
-function makeGalleryAsset(
-  params: Omit<GalleryAsset, 'svgViewBox'>,
+function makePlaceholderGalleryAsset(
+  params: Omit<GalleryAsset, 'svgViewBox' | 'approvalStatus'>,
 ): GalleryAsset {
   return {
     ...params,
+    approvalStatus: 'placeholder',
     svgViewBox: createSvgViewBox(params.width, params.height),
   };
 }
 
-const HERO_ASSET = makeImageAsset({
-  id: 'asset-building-demo-hero',
-  src: '/assets/building/building-demo-hero.svg',
-  alt: 'Fictional Aurelia Residence demo building massing placeholder',
-  width: 1600,
-  height: 900,
-  role: 'building-hero',
-  isPlaceholder: true,
-  caption: 'Placeholder massing render — replace with supplied building hero asset.',
+const HERO_ASSET = buildImageAssetFromManifest('asset-building-demo-hero', {
+  alt: 'Aurelia Residence illustrative front architectural elevation at dusk',
+  sizes: HERO_SIZES,
+  caption:
+    'Illustrative AI concept front elevation (building-front.png, uncropped 2752×1536 aspect).',
 });
 
-const BUILDING_OVERVIEW_ASSET = makeImageAsset({
-  id: 'asset-building-demo-overview',
-  src: '/assets/building/building-demo-overview.svg',
-  alt: 'Fictional Aurelia Residence schematic floor stack placeholder',
-  width: 1600,
-  height: 1000,
-  role: 'building-overview',
-  isPlaceholder: true,
-  caption: 'Placeholder elevation diagram — does not represent confirmed architectural proportions.',
-});
+const ENTRANCE_ASSET = buildImageAssetFromManifest(
+  'asset-building-intro-poster',
+  {
+    alt: 'Aurelia Residence illustrative gated driveway and entrance approach',
+    sizes: HERO_SIZES,
+    caption:
+      'Illustrative AI concept entrance gate view (entrance-gate.png) — also reserved as intro video poster.',
+  },
+);
 
-const INTRO_POSTER_ASSET = makeImageAsset({
-  id: 'asset-building-intro-poster',
-  src: '/assets/building/building-demo-hero.svg',
-  alt: 'Static poster placeholder for optional introductory sequence',
-  width: 1600,
-  height: 900,
-  role: 'intro-video-poster',
-  isPlaceholder: true,
-});
+const BUILDING_OVERVIEW_ASSET = buildImageAssetFromManifest(
+  'asset-building-demo-overview',
+  {
+    alt: 'Aurelia Residence illustrative three-quarter aerial site overview',
+    sizes: STAGE_SIZES,
+    caption:
+      'Illustrative AI concept aerial massing — not a surveyed site plan or final architectural model.',
+  },
+);
+
+const FLOOR_TYPICAL_OVERVIEW = buildImageAssetFromManifest(
+  'asset-floor-typical-overview',
+  {
+    alt: 'Illustrative residential floor plate overview with multi-unit layout around central core',
+    sizes: STAGE_SIZES,
+    caption:
+      'Illustrative floor overview only — architectural geometry is unverified against exterior or unit cutaways; clickable regions are sample hotspots.',
+  },
+);
+
+const APARTMENT_CORNER_ISOMETRIC = buildImageAssetFromManifest(
+  'asset-apartment-layout-a-isometric',
+  {
+    alt: 'Illustrative two-bedroom corner apartment isometric cutaway with balcony',
+    sizes: STAGE_SIZES,
+    caption:
+      'Illustrative apartment cutaway only — geometry unverified; clickable room zones are non-final sample regions.',
+  },
+);
+
+const LIVING_ROOM_SUPPLIED: GalleryAsset = {
+  ...buildImageAssetFromManifest('asset-room-living-01', {
+    alt: 'Illustrative living, dining, and open kitchen interior opening to a balcony',
+    sizes: STAGE_SIZES,
+    caption:
+      'Illustrative AI concept living room render — aligned visually with the cutaway concept, not a final construction specification.',
+  }),
+  kind: 'image',
+};
 
 const APARTMENT_LAYOUT_TEMPLATES: Record<string, ApartmentLayoutTemplate> = {
   'layout-corner-residence': {
     id: 'layout-corner-residence',
     code: 'Demo Layout A',
-    label: 'Corner Residence (Sample Template)',
-    isometricAsset: makeImageAsset({
-      id: 'asset-apartment-layout-a-isometric',
-      src: '/assets/apartments/apartment-cutaway-placeholder.svg',
-      alt: 'Demo placeholder isometric cutaway for sample corner apartment layout',
-      width: 1600,
-      height: 1000,
-      role: 'apartment-isometric',
-      isPlaceholder: true,
-      caption: 'Sample cutaway placeholder — final room hotspots depend on supplied imagery.',
-    }),
+    label: 'Corner Residence (Illustrative Sample)',
+    isometricAsset: APARTMENT_CORNER_ISOMETRIC,
     rooms: [
       {
         id: 'living-salon',
         name: 'Living & Dining Area',
-        summary: 'Primary living zone sample entry (fictional demo label).',
+        summary: 'Illustrative open living, dining, and kitchen zone sample entry.',
         hotspot: {
           id: 'hotspot-room-living',
           label: 'Living & Dining Area',
           isSampleGeometry: true,
           points: [
-            { x: 800, y: 170 },
-            { x: 1040, y: 280 },
-            { x: 800, y: 390 },
-            { x: 560, y: 280 },
+            { x: 540, y: 420 },
+            { x: 1440, y: 180 },
+            { x: 1580, y: 480 },
+            { x: 940, y: 860 },
           ],
         },
         gallery: [
-          makeGalleryAsset({
-            id: 'asset-room-living-01',
-            src: '/assets/rooms/room-gallery-placeholder.svg',
-            alt: 'Living and dining area primary placeholder view',
-            width: 1600,
-            height: 1000,
-            role: 'room-gallery',
-            kind: 'image',
-            isPlaceholder: true,
-            caption: 'Primary sample still — replace with supplied interior render.',
-          }),
-          makeGalleryAsset({
+          LIVING_ROOM_SUPPLIED,
+          makePlaceholderGalleryAsset({
             id: 'asset-room-living-02',
             src: '/assets/rooms/room-gallery-placeholder-alt.svg',
-            alt: 'Living and dining area secondary placeholder view',
+            alt: 'Living and dining area secondary placeholder angle',
             width: 1600,
             height: 1000,
             role: 'room-gallery',
             kind: 'image',
             isPlaceholder: true,
-            caption: 'Secondary sample angle — ordinary gallery asset (not 360°).',
+            caption:
+              'Secondary placeholder angle — ordinary gallery asset (not 360°), awaiting additional interior stills.',
           }),
         ],
       },
       {
         id: 'primary-suite',
         name: 'Primary Bedroom Suite',
-        summary: 'Quiet suite sample entry (fictional demo label).',
+        summary: 'Illustrative bedroom zone sample entry (interior stills pending).',
         hotspot: {
           id: 'hotspot-room-bedroom',
           label: 'Primary Bedroom Suite',
           isSampleGeometry: true,
           points: [
-            { x: 1040, y: 280 },
-            { x: 1280, y: 390 },
-            { x: 800, y: 610 },
-            { x: 800, y: 390 },
+            { x: 1720, y: 420 },
+            { x: 2440, y: 660 },
+            { x: 2040, y: 1060 },
+            { x: 1500, y: 760 },
           ],
         },
         gallery: [
-          makeGalleryAsset({
+          makePlaceholderGalleryAsset({
             id: 'asset-room-bedroom-01',
             src: '/assets/rooms/room-gallery-placeholder-alt.svg',
             alt: 'Primary bedroom suite placeholder view',
@@ -147,17 +216,17 @@ const APARTMENT_LAYOUT_TEMPLATES: Record<string, ApartmentLayoutTemplate> = {
       },
       {
         id: 'study-alcove',
-        name: 'Study / Gallery Pending',
-        summary: 'Demonstrates graceful empty-gallery handling before room photos arrive.',
+        name: 'Secondary Suite / Gallery Pending',
+        summary: 'Demonstrates graceful empty-gallery handling before additional room photos arrive.',
         hotspot: {
           id: 'hotspot-room-study',
-          label: 'Study / Gallery Pending',
+          label: 'Secondary Suite / Pending',
           isSampleGeometry: true,
           points: [
-            { x: 560, y: 280 },
-            { x: 800, y: 390 },
-            { x: 800, y: 610 },
-            { x: 320, y: 390 },
+            { x: 960, y: 910 },
+            { x: 1450, y: 770 },
+            { x: 1960, y: 1080 },
+            { x: 1500, y: 1380 },
           ],
         },
         gallery: [],
@@ -167,8 +236,8 @@ const APARTMENT_LAYOUT_TEMPLATES: Record<string, ApartmentLayoutTemplate> = {
   'layout-garden-residence': {
     id: 'layout-garden-residence',
     code: 'Demo Layout B',
-    label: 'Wing Residence (Sample Template)',
-    isometricAsset: makeImageAsset({
+    label: 'Wing Residence (Placeholder Sample)',
+    isometricAsset: makePlaceholderAsset({
       id: 'asset-apartment-layout-b-isometric',
       src: '/assets/apartments/apartment-cutaway-placeholder.svg',
       alt: 'Demo placeholder isometric cutaway for sample wing apartment layout',
@@ -195,7 +264,7 @@ const APARTMENT_LAYOUT_TEMPLATES: Record<string, ApartmentLayoutTemplate> = {
           ],
         },
         gallery: [
-          makeGalleryAsset({
+          makePlaceholderGalleryAsset({
             id: 'asset-room-great-01',
             src: '/assets/rooms/room-gallery-placeholder.svg',
             alt: 'Great room placeholder view',
@@ -216,14 +285,14 @@ const APARTMENT_LAYOUT_TEMPLATES: Record<string, ApartmentLayoutTemplate> = {
           label: 'Secondary Bedroom',
           isSampleGeometry: true,
           points: [
-            { x: 560, y: 280 },
-            { x: 1040, y: 500 },
-            { x: 800, y: 610 },
-            { x: 320, y: 390 },
+            { x: 555, y: 290 },
+            { x: 1035, y: 510 },
+            { x: 800, y: 620 },
+            { x: 320, y: 400 },
           ],
         },
         gallery: [
-          makeGalleryAsset({
+          makePlaceholderGalleryAsset({
             id: 'asset-room-guest-01',
             src: '/assets/rooms/room-gallery-placeholder-alt.svg',
             alt: 'Secondary bedroom placeholder view',
@@ -243,49 +312,40 @@ const FLOOR_PLAN_TEMPLATES: Record<string, FloorPlanTemplate> = {
   'typical-residential-plate': {
     id: 'typical-residential-plate',
     code: 'Sample Plate 01',
-    label: 'Typical Two-Unit Sample Plate (ADR-006 Demo Reference)',
-    overviewAsset: makeImageAsset({
-      id: 'asset-floor-typical-overview',
-      src: '/assets/floors/floor-plan-placeholder.svg',
-      alt: 'Demo placeholder isometric overview for sample typical floor plate',
-      width: 1600,
-      height: 1000,
-      role: 'floor-overview',
-      isPlaceholder: true,
-      caption: 'Sample floor schematic — shared template reference awaiting supplied floor renders.',
-    }),
+    label: 'Typical Residential Plate (Illustrative ADR-006 Reference)',
+    overviewAsset: FLOOR_TYPICAL_OVERVIEW,
     apartmentSlots: [
       {
         slotId: 'a01',
-        defaultLabel: 'Unit 01',
+        defaultLabel: 'Unit 01 (Illustrative Corner)',
         layoutType: 'Demo Layout A',
         apartmentLayoutId: 'layout-corner-residence',
         hotspot: {
           id: 'slot-a01',
-          label: 'Unit 01',
+          label: 'Unit 01 (Corner Sample)',
           isSampleGeometry: true,
           points: [
-            { x: 540, y: 265 },
-            { x: 1060, y: 495 },
-            { x: 800, y: 610 },
-            { x: 280, y: 380 },
+            { x: 260, y: 830 },
+            { x: 1050, y: 830 },
+            { x: 1050, y: 1410 },
+            { x: 220, y: 1410 },
           ],
         },
       },
       {
         slotId: 'a02',
-        defaultLabel: 'Unit 02',
+        defaultLabel: 'Unit 02 (Placeholder Wing)',
         layoutType: 'Demo Layout B',
         apartmentLayoutId: 'layout-garden-residence',
         hotspot: {
           id: 'slot-a02',
-          label: 'Unit 02',
+          label: 'Unit 02 (Wing Sample)',
           isSampleGeometry: true,
           points: [
-            { x: 800, y: 150 },
-            { x: 1320, y: 380 },
-            { x: 1060, y: 495 },
-            { x: 540, y: 265 },
+            { x: 1580, y: 180 },
+            { x: 2420, y: 180 },
+            { x: 2490, y: 840 },
+            { x: 1580, y: 840 },
           ],
         },
       },
@@ -359,18 +419,19 @@ export const DEMO_BUILDING: Building = {
   name: 'Aurelia Residence',
   subtitle: 'Fictional Architectural Exploration Prototype',
   summary:
-    'Interactive image-led demonstration showing how prospective buyers can step from a building overview down to floors, sample apartments, and individual rooms using local data and placeholder assets.',
+    'Interactive image-led demonstration showing how prospective buyers can step from an exterior overview down to floors, apartment cutaways, and room photography using local data and responsive imagery.',
   isDemo: true,
   demoNotice:
-    'Fictional demo concept only. All imagery, unit labels, and sample shapes are placeholders — no real property specifications, dimensions, or availability are represented.',
+    'Fictional demo concept only. Supplied concept imagery, unit labels, and sample hotspot regions are illustrative — architectural geometry is unverified and no real property specifications, dimensions, or availability are represented.',
   heroAsset: HERO_ASSET,
+  entranceAsset: ENTRANCE_ASSET,
   overviewAsset: BUILDING_OVERVIEW_ASSET,
   introVideo: {
     id: 'asset-building-intro-clip',
     src: '',
-    poster: INTRO_POSTER_ASSET,
-    alt: 'Optional introductory building clip placeholder (poster shown until video asset is supplied)',
-    isPlaceholder: true,
+    poster: ENTRANCE_ASSET,
+    alt: 'Optional introductory entrance sequence (poster shown until video clip is supplied)',
+    isPlaceholder: false,
     mutedByDefault: true,
   },
   floorPlanTemplates: FLOOR_PLAN_TEMPLATES,
@@ -394,7 +455,7 @@ export const DEMO_BUILDING: Building = {
       id: 'floor-03',
       label: 'Level 03 — Pending Schematic Plate',
       shortLabel: 'Floor 03',
-      overviewAsset: makeImageAsset({
+      overviewAsset: makePlaceholderAsset({
         id: 'asset-floor-03-pending',
         src: '',
         alt: 'Floor 03 overview awaiting architectural render',
