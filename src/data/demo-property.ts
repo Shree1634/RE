@@ -18,6 +18,8 @@ const HERO_SIZES =
   '(min-width: 1360px) 768px, (min-width: 960px) calc((100vw - 80px) * 0.6), calc(100vw - 32px)';
 const STAGE_SIZES =
   '(min-width: 1360px) 910px, (min-width: 960px) calc(72vw - 72px), calc(100vw - 32px)';
+const BUILDING_STAGE_SIZES =
+  '(min-aspect-ratio: 43/24) calc(100svh * 2752 / 1536), 100vw';
 
 type RuntimeAssetEntry = (typeof runtimeAssets)[number];
 
@@ -102,7 +104,7 @@ const ENTRANCE_ASSET = buildImageAssetFromManifest(
   'asset-building-intro-poster',
   {
     alt: 'Aurelia Residence illustrative gated driveway and entrance approach',
-    sizes: STAGE_SIZES,
+    sizes: BUILDING_STAGE_SIZES,
     caption:
       'Illustrative AI concept entrance gate view (entrance-gate.png) — also reserved as intro video poster.',
   },
@@ -112,7 +114,7 @@ const BUILDING_OVERVIEW_ASSET = buildImageAssetFromManifest(
   'asset-building-demo-overview',
   {
     alt: 'Aurelia Residence illustrative three-quarter aerial site overview',
-    sizes: STAGE_SIZES,
+    sizes: BUILDING_STAGE_SIZES,
     caption:
       'Illustrative AI concept aerial massing — not a surveyed site plan or final architectural model.',
   },

@@ -10,6 +10,7 @@ type ImageStageProps = {
   fetchPriority?: 'high' | 'auto' | 'low';
   progressiveHeroReveal?: boolean;
   allowRetry?: boolean;
+  edgeToEdge?: boolean;
   variant?: 'default' | 'dark';
   overlay?: ReactNode;
   mediaLayer?: ReactNode;
@@ -249,6 +250,7 @@ export function ImageStage({
   fetchPriority = 'auto',
   progressiveHeroReveal = false,
   allowRetry = true,
+  edgeToEdge = false,
   variant = 'default',
   overlay,
   mediaLayer,
@@ -268,10 +270,20 @@ export function ImageStage({
     asset.src.trim().length > 0 ? 'loading' : 'error',
   );
 
-  const figureClassName =
-    variant === 'dark' ? `${styles.figure} ${styles.figureDark}` : styles.figure;
-  const stageClassName =
-    variant === 'dark' ? `${styles.stage} ${styles.stageDark}` : styles.stage;
+  const figureClassName = [
+    styles.figure,
+    variant === 'dark' ? styles.figureDark : '',
+    edgeToEdge ? styles.figureFrameless : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const stageClassName = [
+    styles.stage,
+    variant === 'dark' ? styles.stageDark : '',
+    edgeToEdge ? styles.stageFrameless : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const badgeLabel = (() => {
     if (emptyState || mediaStatus === 'error') {

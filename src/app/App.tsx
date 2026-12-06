@@ -181,6 +181,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
       buildingName={building.name}
       demoNotice={building.demoNotice}
       debugMode={activeDebugMode}
+      layoutVariant={resolved.selection.level === 'building' ? 'showcase' : 'standard'}
       onToggleDebug={
         debugToolsAvailable ? () => setDebugMode((prev) => !prev) : undefined
       }
@@ -213,6 +214,9 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
             initialReducedMotionOptIn={cinematicOptIn}
             onOptInCinematic={() => setCinematicOptIn(true)}
             onReplayIntro={() => setBuildingEntryMode('intro')}
+            onCloseDebug={
+              debugToolsAvailable ? () => setDebugMode(false) : undefined
+            }
             onSelectFloor={(floorId) => commitNavigation(selectFloor(floorId))}
           />
         ) : null}

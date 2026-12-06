@@ -1,4 +1,10 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import { HOTSPOT_DEBUG_BUILD_ENABLED } from '../../app/debug-config.ts';
 import type { Hotspot, Point, SvgViewBox } from '../../types/property.ts';
 import {
@@ -99,9 +105,39 @@ export function ImageHotspotOverlay({
 }: ImageHotspotOverlayProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [pressedId, setPressedId] = useState<string | null>(null);
+  const [renderedWidth, setRenderedWidth] = useState(0);
   const effectiveDebugMode = HOTSPOT_DEBUG_BUILD_ENABLED && debugMode;
 
-  const unitScale = Math.max(0.25, svgViewBox.width / 1600);
+  useEffect(() => {
+    const svgEl = svgRef.current;
+    if (!svgEl) {
+      return;
+    }
+
+    const measure = () => {
+      const nextWidth = Math.round(svgEl.getBoundingClientRect().width);
+      if (nextWidth > 0) {
+        setRenderedWidth((prev) => (prev === nextWidth ? prev : nextWidth));
+      }
+    };
+
+    measure();
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(svgEl);
+    return () => observer.disconnect();
+  }, []);
+
+  const unitScale =
+    renderedWidth > 0
+      ? Math.max(0.25, 0.54 * (svgViewBox.width / renderedWidth))
+      : Math.max(0.25, svgViewBox.width / 1600);
+  const isCompactStage = renderedWidth > 0 && renderedWidth < 560;
   const labelFontSize = Math.round(25 * unitScale);
   const debugFontSize = Math.round(16 * unitScale);
   const pillHeight = Math.round(48 * unitScale);
@@ -278,7 +314,9 @@ export function ImageHotspotOverlay({
             svgViewBox.minY + svgViewBox.height - boxHeight / 2 - edgeMargin,
           );
 
-          const shouldShowPill = effectiveDebugMode || isActive || showRestingLabels;
+          const shouldShowPill =
+            (effectiveDebugMode || isActive || showRestingLabels) &&
+            (!isCompactStage || effectiveDebugMode);
           const hideRestingOnSmallScreen = !effectiveDebugMode && !isActive;
 
           if (!shouldShowPill) {

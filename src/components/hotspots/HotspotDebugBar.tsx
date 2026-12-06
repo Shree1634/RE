@@ -20,6 +20,7 @@ type HotspotDebugBarProps = {
   activeId: string | null;
   onActiveChange: (id: string | null) => void;
   onSelect: (id: string) => void;
+  onClose?: () => void;
 };
 
 export function HotspotDebugBar({
@@ -30,6 +31,7 @@ export function HotspotDebugBar({
   activeId,
   onActiveChange,
   onSelect,
+  onClose,
 }: HotspotDebugBarProps) {
   const hasSampleGeometry = items.some((item) => item.hotspot.isSampleGeometry);
   const viewBoxMatchesDimensions =
@@ -78,13 +80,25 @@ export function HotspotDebugBar({
         <p className={styles.debugTitle}>
           Developer Hotspot Inspector {hasSampleGeometry ? '· Sample Geometry' : ''}
         </p>
-        <span
-          className={`${styles.statusBadge} ${
-            isHealthy ? styles.statusAligned : styles.statusWarning
-          }`}
-        >
-          {alignmentLabel}
-        </span>
+        <div className={styles.headerActions}>
+          <span
+            className={`${styles.statusBadge} ${
+              isHealthy ? styles.statusAligned : styles.statusWarning
+            }`}
+          >
+            {alignmentLabel}
+          </span>
+          {onClose ? (
+            <button
+              type="button"
+              className={styles.closeButton}
+              onClick={onClose}
+              aria-label="Close hotspot inspector"
+            >
+              Close
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <div className={styles.metricsGrid}>

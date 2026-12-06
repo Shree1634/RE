@@ -206,4 +206,14 @@ describe('ImageStage', () => {
     expect(screen.getByText('Nothing configured yet')).toBeInTheDocument();
     expect(screen.getByText('Please supply media assets.')).toBeInTheDocument();
   });
+
+  it('applies edgeToEdge frameless classes when edgeToEdge is enabled', () => {
+    const { container } = render(
+      <ImageStage asset={createAsset()} edgeToEdge hideCaption />,
+    );
+    const figure = container.querySelector('figure');
+    const stage = container.querySelector('[data-svg-viewbox]');
+    expect(figure?.className).toMatch(/figureFrameless/);
+    expect(stage?.className).toMatch(/stageFrameless/);
+  });
 });

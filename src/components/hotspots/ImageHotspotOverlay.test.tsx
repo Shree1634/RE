@@ -237,4 +237,51 @@ describe('ImageHotspotOverlay & geometry helpers', () => {
     expect(unit1Btn.getAttribute('class')).toMatch(/hotspotClean/);
     expect(unit1Btn).toHaveAttribute('data-debug', 'false');
   });
+
+  it('hides cramped active SVG label pills on compact stages under 560px unless debug mode is active', () => {
+    vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () =>
+        ({
+          width: 375,
+          height: 209,
+          top: 0,
+          left: 0,
+          bottom: 209,
+          right: 375,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        }) as DOMRect,
+    );
+
+    const { rerender } = render(
+      <ImageHotspotOverlay
+        svgViewBox={{ width: 2752, height: 1536, minX: 0, minY: 0, value: '0 0 2752 1536' }}
+        items={SAMPLE_ITEMS}
+        ariaLabel="Compact viewport hotspots"
+        activeId="apt-1"
+        showRestingLabels={false}
+        onActiveChange={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('Floor 01 · Unit 01')).not.toBeInTheDocument();
+
+    rerender(
+      <ImageHotspotOverlay
+        svgViewBox={{ width: 2752, height: 1536, minX: 0, minY: 0, value: '0 0 2752 1536' }}
+        items={SAMPLE_ITEMS}
+        ariaLabel="Compact viewport hotspots"
+        activeId="apt-1"
+        debugMode
+        showRestingLabels={false}
+        onActiveChange={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Floor 01 · Unit 01')).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
 });

@@ -65,13 +65,31 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     // Stage One has zero active SVG hotspots over the video
     expect(screen.queryByRole('group', { name: /five-floor selection hotspots/i })).toBeNull();
 
-    // Activate Skip Intro -> transitions into Stage Two with all 5 Option-A floors
+    // Activate Skip Intro -> transitions into Stage Two showcase
     await user.click(
       screen.getByRole('button', { name: /Skip Intro — Select Floor/i }),
     );
     expect(
       screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
+
+    // Open collapsible Browse Floors tray -> lists all 5 Option-A floors -> Escape restores trigger focus
+    const browseTrigger = screen.getByRole('button', {
+      name: /Browse Floors \(5\)/i,
+    });
+    expect(browseTrigger).toHaveAttribute('aria-expanded', 'false');
+    await user.click(browseTrigger);
+    expect(browseTrigger).toHaveAttribute('aria-expanded', 'true');
+
+    const floorDrawer = screen.getByRole('region', {
+      name: 'Upper Residential Tiers',
+    });
+    expect(
+      Boolean(
+        browseTrigger.compareDocumentPosition(floorDrawer) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
 
     for (const floorName of [
       /Level 05 — Penthouse Balcony Plate/i,
@@ -82,6 +100,17 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     ]) {
       expect(screen.getByRole('button', { name: floorName })).toBeInTheDocument();
     }
+
+    await user.keyboard('{Escape}');
+    expect(browseTrigger).toHaveAttribute('aria-expanded', 'false');
+    expect(browseTrigger).toHaveFocus();
+
+    // Notice popover opens fictional disclaimer cleanly and Escape/Dismiss closes it
+    const noticeBtn = screen.getByRole('button', { name: /Notice/i });
+    await user.click(noticeBtn);
+    expect(noticeBtn).toHaveAttribute('aria-expanded', 'true');
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(noticeBtn).toHaveFocus();
 
     finishVisibleImageLoads();
 
@@ -166,7 +195,7 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     const { container } = render(<App />);
     const video = container.querySelector('video') as HTMLVideoElement;
     const runway = container.querySelector('[class*="desktopRunway"]') as HTMLElement;
-    const sticky = container.querySelector('[class*="workspaceGrid"]') as HTMLElement;
+    const sticky = container.querySelector('[class*="showcaseStage"]') as HTMLElement;
 
     vi.spyOn(runway, 'getBoundingClientRect').mockImplementation(
       () =>
@@ -394,6 +423,9 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     ).toBeInTheDocument();
 
     await user.click(
+      screen.getByRole('button', { name: /Browse Floors \(5\)/i }),
+    );
+    await user.click(
       screen.getByRole('button', { name: /Level 01 — Atrium Wing Residential Plate/i }),
     );
     expect(window.location.hash).toBe('#/floor/floor-01');
@@ -444,7 +476,8 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     expect(aerialHeading).toHaveFocus();
   });
 
-  it('falls back gracefully to static interactive aerial if the video source fails', () => {
+  it('falls back gracefully to static interactive aerial if the video source fails', async () => {
+    const user = userEvent.setup();
     const { container } = render(<App />);
     const source = container.querySelector('video source');
     expect(source).not.toBeNull();
@@ -454,6 +487,10 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     expect(
       screen.getByText(/Intro clip unavailable/i),
     ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: /Browse Floors \(5\)/i }),
+    );
     expect(
       screen.getByRole('button', { name: /Level 05 — Penthouse Balcony Plate/i }),
     ).toBeInTheDocument();
@@ -510,6 +547,9 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
       screen.getByRole('button', { name: /Skip Intro — Select Floor/i }),
     );
     await user.click(
+      screen.getByRole('button', { name: /Browse Floors \(6\)/i }),
+    );
+    await user.click(
       screen.getByRole('button', { name: /Level Pending — Schematic Plate/i }),
     );
     expect(screen.getByText('No apartments configured yet')).toBeInTheDocument();
@@ -522,6 +562,9 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
       screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
 
+    await user.click(
+      screen.getByRole('button', { name: /Browse Floors \(6\)/i }),
+    );
     await user.click(
       screen.getByRole('button', { name: /Level 01 — Atrium Wing Residential Plate/i }),
     );
@@ -578,5 +621,32 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
         name: 'Floor 01 · Unit 01 (Illustrative Corner)',
       }),
     ).toHaveFocus();
+  });
+
+  it('synchronizes Browse Floors drawer hover/focus with clean-resting facade SVG hotspots', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '#/building');
+    mockMatchMedia(true);
+    render(<App />);
+    finishVisibleImageLoads();
+
+    const buildingHotspots = screen.getByRole('group', {
+      name: /Aurelia Residence five-floor selection hotspots/i,
+    });
+    const floor3Svg = within(buildingHotspots).getByRole('button', {
+      name: /Floor 03/i,
+    });
+    expect(floor3Svg).toHaveAttribute('data-active', 'false');
+
+    await user.click(
+      screen.getByRole('button', { name: /Browse Floors \(5\)/i }),
+    );
+    const floor3Card = screen.getByRole('button', {
+      name: /Level 03 — Mid Residential Plate/i,
+    });
+    act(() => {
+      floor3Card.focus();
+    });
+    expect(floor3Svg).toHaveAttribute('data-active', 'true');
   });
 });

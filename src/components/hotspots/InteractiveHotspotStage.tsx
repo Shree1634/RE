@@ -7,6 +7,7 @@ import {
   ImageHotspotOverlay,
   type HotspotItem,
 } from './ImageHotspotOverlay.tsx';
+import styles from './InteractiveHotspotStage.module.css';
 
 type InteractiveHotspotStageProps = {
   asset: ImageAsset;
@@ -24,12 +25,15 @@ type InteractiveHotspotStageProps = {
   mediaLayer?: ReactNode;
   showStatusBadge?: boolean;
   hideCaption?: boolean;
+  edgeToEdge?: boolean;
+  debugPlacement?: 'inline' | 'floating';
   emptyState?: {
     title: string;
     message: string;
   } | null;
   onActiveChange: (id: string | null) => void;
   onSelect: (id: string) => void;
+  onCloseDebug?: () => void;
 };
 
 export function InteractiveHotspotStage({
@@ -48,15 +52,32 @@ export function InteractiveHotspotStage({
   mediaLayer,
   showStatusBadge = true,
   hideCaption = false,
+  edgeToEdge = false,
+  debugPlacement = 'inline',
   emptyState = null,
   onActiveChange,
   onSelect,
+  onCloseDebug,
 }: InteractiveHotspotStageProps) {
   const [imageMetrics, setImageMetrics] = useState<ImageMetrics | null>(null);
   const [cursorPoint, setCursorPoint] = useState<Point | null>(null);
 
+  const debugPanel =
+    HOTSPOT_DEBUG_BUILD_ENABLED && debugMode ? (
+      <HotspotDebugBar
+        asset={asset}
+        items={items}
+        imageMetrics={imageMetrics}
+        cursorPoint={cursorPoint}
+        activeId={activeId}
+        onActiveChange={onActiveChange}
+        onSelect={onSelect}
+        onClose={onCloseDebug}
+      />
+    ) : null;
+
   return (
-    <div>
+    <div className={edgeToEdge ? styles.stageFullSize : undefined}>
       <ImageStage
         asset={asset}
         loadingMode={loadingMode}
@@ -66,6 +87,7 @@ export function InteractiveHotspotStage({
         mediaLayer={mediaLayer}
         showStatusBadge={showStatusBadge}
         hideCaption={hideCaption}
+        edgeToEdge={edgeToEdge}
         debugMode={debugMode}
         emptyState={emptyState}
         onImageMetrics={setImageMetrics}
@@ -88,17 +110,11 @@ export function InteractiveHotspotStage({
         }
       />
 
-      {HOTSPOT_DEBUG_BUILD_ENABLED && debugMode ? (
-        <HotspotDebugBar
-          asset={asset}
-          items={items}
-          imageMetrics={imageMetrics}
-          cursorPoint={cursorPoint}
-          activeId={activeId}
-          onActiveChange={onActiveChange}
-          onSelect={onSelect}
-        />
-      ) : null}
+      {debugPanel
+        ? debugPlacement === 'floating'
+          ? <div className={styles.floatingDebugDock}>{debugPanel}</div>
+          : debugPanel
+        : null}
     </div>
   );
 }

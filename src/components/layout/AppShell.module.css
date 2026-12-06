@@ -6,6 +6,11 @@
   color: var(--color-ink-primary);
 }
 
+.shellShowcase {
+  background-color: var(--color-bg-obsidian);
+  color: var(--color-ink-inverse);
+}
+
 .header {
   position: sticky;
   top: 0;
@@ -16,6 +21,18 @@
   padding: 0 var(--space-4);
 }
 
+.headerShowcase {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: auto;
+  background: linear-gradient(to bottom, rgba(13, 12, 11, 0.72) 0%, rgba(13, 12, 11, 0) 100%);
+  border-bottom: none;
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  pointer-events: none;
+}
+
 .headerInner {
   height: 100%;
   max-width: var(--container-max);
@@ -24,6 +41,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+.headerInnerShowcase {
+  max-width: none;
+  height: auto;
 }
 
 .brandButton {
@@ -44,6 +66,29 @@
   min-width: 0;
 }
 
+.brandButtonShowcase {
+  margin-left: 0;
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  border: 1px solid var(--color-glass-border);
+  background-color: var(--color-glass-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--color-ink-inverse);
+  max-width: calc(100vw - 10.5rem);
+  pointer-events: auto;
+}
+
+.brandButtonShowcase:hover {
+  color: var(--color-ink-inverse);
+  border-color: rgba(250, 248, 245, 0.36);
+}
+
+.brandButtonShowcase:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus-dark);
+}
+
 .brandName {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -61,6 +106,11 @@
   flex-shrink: 0;
 }
 
+.headerMetaShowcase {
+  gap: var(--space-2);
+  pointer-events: auto;
+}
+
 .demoBadge {
   display: inline-flex;
   align-items: center;
@@ -76,14 +126,187 @@
   white-space: nowrap;
 }
 
+.demoBadgeShowcase {
+  padding: 6px var(--space-3);
+  border-radius: 999px;
+  background-color: var(--color-glass-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(199, 182, 147, 0.42);
+  color: #f6e7c8;
+}
+
 .headerQualifier {
   display: none;
   font-size: var(--text-xs);
   color: var(--color-ink-muted);
 }
 
+.headerQualifierShowcase {
+  padding: 6px var(--space-3);
+  border-radius: 999px;
+  background-color: var(--color-illustrative-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--color-illustrative-border);
+  color: var(--color-ink-inverse);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .headerQualifierShowcase {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
 .main {
   flex: 1;
+}
+
+.mainShowcase {
+  width: 100%;
+  outline: none;
+}
+
+.mainShowcase:focus-visible {
+  outline: 2px solid var(--color-ink-inverse);
+  outline-offset: -4px;
+}
+
+.showcaseFooter {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  z-index: 29;
+  pointer-events: none;
+}
+
+.showcaseFooterLeft {
+  position: fixed;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  pointer-events: auto;
+}
+
+.showcaseFooterRight {
+  position: fixed;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  pointer-events: auto;
+}
+
+.noticeAnchor {
+  position: relative;
+}
+
+.noticeTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  border: 1px solid var(--color-glass-border);
+  background-color: var(--color-glass-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: rgba(250, 248, 245, 0.88);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.noticeTrigger:hover {
+  border-color: rgba(250, 248, 245, 0.36);
+  color: var(--color-ink-inverse);
+}
+
+.noticeTrigger:focus-visible,
+.noticeCloseButton:focus-visible,
+.debugToggleShowcase:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus-dark);
+}
+
+.noticePopover {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + var(--space-2));
+  width: min(22rem, calc(100vw - var(--space-8)));
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-glass-border);
+  background-color: var(--color-glass-elevated);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: var(--color-ink-inverse);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  z-index: 40;
+}
+
+.noticePopoverText {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: rgba(250, 248, 245, 0.88);
+}
+
+.noticeCloseButton {
+  margin-top: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-glass-border);
+  background: rgba(250, 248, 245, 0.1);
+  color: var(--color-ink-inverse);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (forced-colors: active) {
+  .brandButtonShowcase,
+  .noticeTrigger,
+  .noticeCloseButton,
+  .debugToggleShowcase,
+  .noticePopover {
+    border: 1px solid CanvasText;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+
+  .brandButtonShowcase:focus-visible,
+  .noticeTrigger:focus-visible,
+  .noticeCloseButton:focus-visible,
+  .debugToggleShowcase:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+}
+
+.debugToggleShowcase {
+  border-radius: 999px;
+  background-color: var(--color-glass-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: var(--color-glass-border);
+  color: var(--color-ink-inverse);
+}
+
+.debugToggleShowcaseActive {
+  background-color: rgba(140, 35, 35, 0.88);
+  border-color: rgba(249, 239, 239, 0.45);
+  color: var(--color-ink-inverse);
 }
 
 .footer {
@@ -140,6 +363,21 @@
   .header {
     height: var(--header-h-desktop);
     padding: 0 var(--space-6);
+  }
+
+  .headerShowcase {
+    height: auto;
+    padding: var(--space-4) var(--space-6) var(--space-6);
+  }
+
+  .showcaseFooterLeft {
+    left: var(--space-6);
+    bottom: var(--space-4);
+  }
+
+  .showcaseFooterRight {
+    right: var(--space-6);
+    bottom: var(--space-4);
   }
 
   .headerQualifier {
