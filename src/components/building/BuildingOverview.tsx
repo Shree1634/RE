@@ -1,17 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Building } from '../../types/property.ts';
 import type { HotspotItem } from '../hotspots/ImageHotspotOverlay.tsx';
 import { InteractiveHotspotStage } from '../hotspots/InteractiveHotspotStage.tsx';
 import { ImageStage } from '../media/ImageStage.tsx';
 import layoutStyles from '../layout/ExplorerLayout.module.css';
+import { ScrollScrubInspector } from './ScrollScrubInspector.tsx';
 import { useScrollScrubVideo } from './useScrollScrubVideo.ts';
 import styles from './BuildingOverview.module.css';
+
+export const DEFAULT_INTRO_SCROLL_SPAN_SVH = 250;
 
 type BuildingOverviewProps = {
   building: Building;
   debugMode: boolean;
   focusHeadingOnMount?: boolean;
   initialStage?: 'intro' | 'stage-two';
+  introScrollSpanSvh?: number;
+  onReplayIntro?: () => void;
   onSelectFloor: (floorId: string) => void;
 };
 
@@ -20,20 +25,28 @@ export function BuildingOverview({
   debugMode,
   focusHeadingOnMount = false,
   initialStage = 'intro',
+  introScrollSpanSvh = DEFAULT_INTRO_SCROLL_SPAN_SVH,
+  onReplayIntro,
   onSelectFloor,
 }: BuildingOverviewProps) {
-  const desktopRunwayRef = useRef<HTMLDivElement>(null);
-  const desktopStickyRef = useRef<HTMLDivElement>(null);
-  const mobileRunwayRef = useRef<HTMLDivElement>(null);
-  const mobileStickyRef = useRef<HTMLDivElement>(null);
+  const runwayRef = useRef<HTMLDivElement>(null);
+  const stickyWorkspaceRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const stageHeadingRef = useRef<HTMLHeadingElement>(null);
+  const pendingFocusStageRef = useRef<'intro' | 'stage-two' | null>(null);
+  const pendingHeroViewFocusRef = useRef(false);
 
   const [activeFloorId, setActiveFloorId] = useState<string | null>(null);
   const [heroView, setHeroView] = useState<'overview' | 'entrance'>('overview');
+  const [runwaySpanSvh, setRunwaySpanSvh] = useState<number>(introScrollSpanSvh);
+
+  useEffect(() => {
+    setRunwaySpanSvh(introScrollSpanSvh);
+  }, [introScrollSpanSvh]);
 
   const introVideo = building.introVideo;
   const hasIntroVideoSrc = Boolean(introVideo && introVideo.src.trim().length > 0);
+  const showScrubInspector = import.meta.env.DEV && debugMode;
 
   const {
     shouldUseVideo,
@@ -43,19 +56,23 @@ export function BuildingOverview({
     videoSlowLoad,
     isStageTwo,
     progress,
+    scrubTelemetry,
     handleVideoLoadedMetadata,
     handleVideoLoadedData,
+    handleVideoSeeking,
     handleVideoSeeked,
     handleVideoError,
     handleSkipIntro,
+    handleReplayIntro,
   } = useScrollScrubVideo({
-    desktopRunwayRef,
-    desktopStickyRef,
-    mobileRunwayRef,
-    mobileStickyRef,
+    runwayRef,
+    stickyRef: stickyWorkspaceRef,
     videoRef,
     hasVideoSrc: hasIntroVideoSrc,
+    videoSrc: introVideo?.src,
     initialStage,
+    enableDebugTelemetry: showScrubInspector,
+    onReplayIntro,
   });
 
   useEffect(() => {
@@ -63,6 +80,35 @@ export function BuildingOverview({
       stageHeadingRef.current?.focus({ preventScroll: true });
     }
   }, [focusHeadingOnMount]);
+
+  useEffect(() => {
+    if (!isStageTwo) {
+      setActiveFloorId(null);
+    }
+  }, [isStageTwo]);
+
+  useEffect(() => {
+    const targetStage = pendingFocusStageRef.current;
+    if (!targetStage) {
+      return;
+    }
+    if ((targetStage === 'stage-two' && isStageTwo) || (targetStage === 'intro' && !isStageTwo)) {
+      pendingFocusStageRef.current = null;
+      window.requestAnimationFrame(() => {
+        stageHeadingRef.current?.focus({ preventScroll: true });
+      });
+    }
+  }, [isStageTwo]);
+
+  useEffect(() => {
+    if (!pendingHeroViewFocusRef.current) {
+      return;
+    }
+    pendingHeroViewFocusRef.current = false;
+    window.requestAnimationFrame(() => {
+      stageHeadingRef.current?.focus({ preventScroll: true });
+    });
+  }, [heroView]);
 
   const floorsTopDown = useMemo(
     () => [...building.floors].reverse(),
@@ -92,10 +138,21 @@ export function BuildingOverview({
   }, [floorsTopDown, isStageTwo]);
 
   const handleSkipClick = () => {
+    setActiveFloorId(null);
+    pendingFocusStageRef.current = 'stage-two';
     handleSkipIntro();
-    window.requestAnimationFrame(() => {
-      stageHeadingRef.current?.focus({ preventScroll: true });
-    });
+  };
+
+  const handleReplayClick = () => {
+    setActiveFloorId(null);
+    setHeroView('overview');
+    pendingFocusStageRef.current = 'intro';
+    handleReplayIntro();
+  };
+
+  const handleHeroViewSwitch = (nextView: 'overview' | 'entrance') => {
+    pendingHeroViewFocusRef.current = true;
+    setHeroView(nextView);
   };
 
   const posterAsset = introVideo?.poster ?? building.entranceAsset ?? building.heroAsset;
@@ -108,39 +165,50 @@ export function BuildingOverview({
 
   const progressPercent = Math.round(progress * 100);
 
-  const introLayers = (
-    <>
-      {!isStageTwo ? (
-        <div className={styles.posterUnderlay} aria-hidden="true">
-          <ImageStage
-            asset={posterAsset}
-            loadingMode="eager"
-            fetchPriority="high"
-            progressiveHeroReveal
-            variant="dark"
-            showStatusBadge={false}
-            hideCaption
-            showMetadataNote={false}
-          />
-        </div>
-      ) : null}
+  const rootStyle = {
+    '--intro-scroll-span': shouldUseVideo ? `${runwaySpanSvh}svh` : '0px',
+    '--stage-aspect-ratio': `${staticStageAsset.width} / ${staticStageAsset.height}`,
+  } as CSSProperties;
 
-      {shouldUseVideo && introVideo ? (
+  const showVideoFrame = shouldUseVideo && !isStageTwo && videoReady;
+
+  const introLayers = shouldUseVideo ? (
+    <>
+      <div
+        className={`${styles.posterUnderlay} ${
+          isStageTwo ? styles.posterUnderlayHidden : ''
+        }`}
+        aria-hidden="true"
+      >
+        <ImageStage
+          asset={posterAsset}
+          loadingMode="eager"
+          fetchPriority="high"
+          progressiveHeroReveal
+          allowRetry={false}
+          variant="dark"
+          showStatusBadge={false}
+          hideCaption
+          showMetadataNote={false}
+        />
+      </div>
+
+      {introVideo ? (
         <video
           ref={videoRef}
           className={`${styles.scrubVideo} ${
-            isStageTwo ? styles.scrubVideoHidden : styles.scrubVideoVisible
+            showVideoFrame ? styles.scrubVideoVisible : styles.scrubVideoHidden
           }`}
           muted
           playsInline
           preload="auto"
           width={introVideo.width ?? 1920}
           height={introVideo.height ?? 1080}
-          poster={posterAsset.src}
           tabIndex={-1}
           aria-hidden="true"
           onLoadedMetadata={handleVideoLoadedMetadata}
           onLoadedData={handleVideoLoadedData}
+          onSeeking={handleVideoSeeking}
           onSeeked={handleVideoSeeked}
           onError={handleVideoError}
         >
@@ -152,13 +220,14 @@ export function BuildingOverview({
         </video>
       ) : null}
     </>
-  );
+  ) : undefined;
 
   return (
     <section
       className={`${styles.pageRoot} ${
         !shouldUseVideo ? styles.runwayCollapsed : ''
       }`}
+      style={rootStyle}
       aria-label={
         isStageTwo ? 'Interactive Building Exploration' : 'Architectural Introduction'
       }
@@ -166,79 +235,56 @@ export function BuildingOverview({
       <p className="sr-only" aria-live="polite">
         {isStageTwo
           ? 'Building aerial active. Five residential floors ready for selection.'
-          : 'Architectural arrival sequence paused until scrolled.'}
+          : 'Architectural arrival sequence paused on first frame. Scroll down to advance.'}
       </p>
 
-      <div ref={desktopRunwayRef} className={styles.desktopRunway}>
-        <div ref={desktopStickyRef} className={styles.workspaceGrid}>
-          <div ref={mobileRunwayRef} className={styles.runwayTrack}>
-            <div ref={mobileStickyRef} className={styles.stickyStage}>
-              <div
-                className={styles.stageFrameWrap}
-                role={!isStageTwo && introVideo ? 'img' : undefined}
-                aria-label={!isStageTwo && introVideo ? introVideo.alt : undefined}
-              >
-                <div aria-hidden={!isStageTwo && Boolean(introVideo)}>
-                  <InteractiveHotspotStage
-                    asset={staticStageAsset}
-                    items={isShowingInteractiveAerial ? floorHotspotItems : []}
-                    overlayAriaLabel={`${building.name} five-floor selection hotspots`}
-                    activeId={activeFloorId}
-                    debugMode={isStageTwo && debugMode}
-                    showRestingLabels={false}
-                    showStatusBadge={isStageTwo}
-                    hideCaption={!isStageTwo}
-                    mediaLayer={introLayers}
-                    loadingMode="eager"
-                    fetchPriority={
-                      initialStage === 'stage-two' || !shouldUseVideo ? 'high' : 'auto'
-                    }
-                    progressiveHeroReveal
-                    onActiveChange={setActiveFloorId}
-                    onSelect={onSelectFloor}
-                  />
-                </div>
+      <div ref={runwayRef} className={styles.desktopRunway}>
+        <div ref={stickyWorkspaceRef} className={styles.workspaceGrid}>
+          <div className={styles.stageColumn}>
+            <div
+              className={styles.stageFrameWrap}
+              role={!isStageTwo && introVideo ? 'img' : undefined}
+              aria-label={!isStageTwo && introVideo ? introVideo.alt : undefined}
+            >
+              <div aria-hidden={!isStageTwo && Boolean(introVideo)}>
+                <InteractiveHotspotStage
+                  asset={staticStageAsset}
+                  items={isShowingInteractiveAerial ? floorHotspotItems : []}
+                  overlayAriaLabel={`${building.name} five-floor selection hotspots`}
+                  activeId={activeFloorId}
+                  debugMode={isStageTwo && debugMode}
+                  showRestingLabels={false}
+                  restingAppearance="clean"
+                  showStatusBadge={isStageTwo}
+                  hideCaption={!isStageTwo}
+                  mediaLayer={introLayers}
+                  loadingMode="eager"
+                  fetchPriority={
+                    initialStage === 'stage-two' || !shouldUseVideo ? 'high' : 'auto'
+                  }
+                  progressiveHeroReveal
+                  allowRetry={isStageTwo || !hasIntroVideoSrc}
+                  onActiveChange={setActiveFloorId}
+                  onSelect={onSelectFloor}
+                />
               </div>
-
-              {shouldUseVideo ? (
-                <div className={styles.mobileStageBar}>
-                  {!isStageTwo ? (
-                    <>
-                      <span className={styles.mobileProgressText}>
-                        Scroll to approach ({progressPercent}%)
-                      </span>
-                      <button
-                        type="button"
-                        className={styles.mobileSkipButton}
-                        onClick={handleSkipClick}
-                      >
-                        Skip Intro
-                      </button>
-                    </>
-                  ) : (
-                    <span className={styles.mobileProgressText}>
-                      5 upper residential floors active · scroll up to rewind
-                    </span>
-                  )}
-                </div>
-              ) : null}
             </div>
           </div>
 
-          <aside className={styles.panelColumn}>
+          <div className={styles.panelColumn}>
             <div className={styles.panelSurface}>
               {!isStageTwo && shouldUseVideo ? (
                 <div className={styles.introCard}>
-                  <p className={styles.panelEyebrow}>Cinematic Architectural Approach</p>
+                  <p className={styles.panelEyebrow}>Step 1 · Approach Sequence</p>
                   <h1
                     ref={stageHeadingRef}
                     tabIndex={-1}
                     className={styles.panelTitle}
                   >
-                    {building.name}
+                    Architectural Approach
                   </h1>
                   <p className={styles.panelDescription}>
-                    Scroll downward with your mouse, trackpad, or touch gesture to advance the approach into the residence aerial. Stop scrolling to hold any frame, or scroll upward to reverse.
+                    Scroll down with your mouse, trackpad, or touch gesture to reveal the residence aerial. Stop scrolling to hold any frame, or scroll upward to reverse.
                   </p>
 
                   <div className={styles.progressTrackWrap}>
@@ -256,14 +302,14 @@ export function BuildingOverview({
                     >
                       <div
                         className={styles.progressFill}
-                        style={{ width: `${progressPercent}%` }}
+                        style={{ transform: `scaleX(${progress})` }}
                       />
                     </div>
                   </div>
 
                   {videoSlowLoad && !videoReady ? (
                     <p className={styles.statusNotice} role="status">
-                      High-definition approach sequence still buffering — you may skip straight to the interactive 5-floor aerial anytime.
+                      High-definition approach clip still buffering — you can jump straight to floor selection anytime.
                     </p>
                   ) : null}
 
@@ -279,7 +325,7 @@ export function BuildingOverview({
                 <div className={styles.explorerCard}>
                   <header className={styles.panelHeader}>
                     <p className={styles.panelEyebrow}>
-                      Step 1 · Interactive Building Aerial
+                      Step 1 · Building Aerial Overview
                     </p>
                     <h1
                       id="building-explorer-heading"
@@ -287,12 +333,16 @@ export function BuildingOverview({
                       tabIndex={-1}
                       className={styles.panelTitle}
                     >
-                      Select a Floor
+                      {heroView === 'entrance' && prefersReducedMotion
+                        ? 'Entrance Approach'
+                        : 'Select a Floor'}
                     </h1>
                     <p className={styles.panelDescription}>
                       {hasIntroVideoSrc && videoFailed
-                        ? 'Intro clip unavailable — displaying interactive architectural aerial directly.'
-                        : 'Select any of the five upper residential levels directly on the building facade or from the list below. Ground entrance and lobby atrium remain visual context.'}
+                        ? 'Intro clip unavailable — select any of the five upper residential levels below or across the building facade.'
+                        : heroView === 'entrance' && prefersReducedMotion
+                          ? 'Static entrance viewpoint shown under reduced motion. Return to the aerial view to explore floors directly on the building facade.'
+                          : 'Hover or tap any upper residential level across the building facade or choose a floor below. Ground lobby remains non-selectable context.'}
                     </p>
                   </header>
 
@@ -303,39 +353,17 @@ export function BuildingOverview({
                     <span className={layoutStyles.metaPill}>Illustrative Templates</span>
                   </div>
 
-                  {prefersReducedMotion && building.entranceAsset ? (
-                    <div
-                      className={styles.reducedMotionViewTabs}
-                      role="group"
-                      aria-label="Reduced-motion static viewpoint"
+                  {heroView === 'entrance' && prefersReducedMotion ? (
+                    <button
+                      type="button"
+                      className={`${layoutStyles.secondaryButton} ${styles.secondaryControl}`}
+                      onClick={() => handleHeroViewSwitch('overview')}
                     >
-                      <button
-                        type="button"
-                        className={`${styles.viewTab} ${
-                          heroView === 'overview' ? styles.viewTabActive : ''
-                        }`}
-                        aria-pressed={heroView === 'overview'}
-                        onClick={() => setHeroView('overview')}
-                      >
-                        Interactive Aerial (5 Floors)
-                      </button>
-                      <button
-                        type="button"
-                        className={`${styles.viewTab} ${
-                          heroView === 'entrance' ? styles.viewTabActive : ''
-                        }`}
-                        aria-pressed={heroView === 'entrance'}
-                        onClick={() => setHeroView('entrance')}
-                      >
-                        Entrance Approach
-                      </button>
-                    </div>
+                      ← Return to Interactive Aerial (5 Floors)
+                    </button>
                   ) : null}
 
                   <h2 className={layoutStyles.sectionHeading}>Upper Residential Tiers</h2>
-                  <p className={layoutStyles.sectionHint}>
-                    Ground entrance canopy &amp; atrium remain unselectable context; Floor 01 highlights both side wings.
-                  </p>
 
                   {building.floors.length === 0 ? (
                     <div className={layoutStyles.emptyCard} role="status">
@@ -363,25 +391,27 @@ export function BuildingOverview({
                               onMouseEnter={() => setActiveFloorId(floor.id)}
                               onMouseLeave={(event) => {
                                 if (
-                                  activeFloorId === floor.id &&
                                   typeof document !== 'undefined' &&
                                   document.activeElement !== event.currentTarget
                                 ) {
-                                  setActiveFloorId(null);
+                                  setActiveFloorId((prev) =>
+                                    prev === floor.id ? null : prev,
+                                  );
                                 }
                               }}
                               onFocus={() => setActiveFloorId(floor.id)}
-                              onBlur={() => {
-                                if (activeFloorId === floor.id) {
-                                  setActiveFloorId(null);
-                                }
-                              }}
+                              onBlur={() =>
+                                setActiveFloorId((prev) =>
+                                  prev === floor.id ? null : prev,
+                                )
+                              }
                               onClick={() => onSelectFloor(floor.id)}
                             >
                               <span className={layoutStyles.selectorLabelGroup}>
                                 <span className={layoutStyles.selectorTitle}>
                                   {floor.label}
                                 </span>
+                                <span className="sr-only">, </span>
                                 <span className={layoutStyles.selectorSubtitle}>
                                   {unitText}
                                 </span>
@@ -400,14 +430,43 @@ export function BuildingOverview({
                   )}
 
                   {shouldUseVideo ? (
-                    <p className={styles.replayHint}>
-                      Scroll upward to reverse smoothly through the approach sequence.
-                    </p>
+                    <div className={styles.replayRow}>
+                      <button
+                        type="button"
+                        className={`${layoutStyles.secondaryButton} ${styles.replayButton}`}
+                        onClick={handleReplayClick}
+                      >
+                        ↺ Replay Approach
+                      </button>
+                      <span className={styles.replayHint}>
+                        or scroll up to rewind
+                      </span>
+                    </div>
+                  ) : null}
+
+                  {prefersReducedMotion &&
+                  building.entranceAsset &&
+                  heroView === 'overview' ? (
+                    <button
+                      type="button"
+                      className={`${layoutStyles.secondaryButton} ${styles.secondaryControl}`}
+                      onClick={() => handleHeroViewSwitch('entrance')}
+                    >
+                      View Entrance Approach
+                    </button>
                   ) : null}
                 </div>
               )}
+
+              {showScrubInspector ? (
+                <ScrollScrubInspector
+                  telemetry={scrubTelemetry}
+                  runwaySpanSvh={runwaySpanSvh}
+                  onChangeRunwaySpan={setRunwaySpanSvh}
+                />
+              ) : null}
             </div>
-          </aside>
+          </div>
         </div>
       </div>
     </section>

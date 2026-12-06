@@ -20,6 +20,7 @@
   fill: none;
   stroke: rgba(255, 255, 255, 0.72);
   stroke-width: 4;
+  pointer-events: none;
   transition:
     stroke var(--duration-fast) var(--ease-standard),
     stroke-width var(--duration-fast) var(--ease-standard),
@@ -31,6 +32,7 @@
   stroke: var(--color-hotspot-stroke);
   stroke-width: 2;
   stroke-dasharray: 8 5;
+  pointer-events: all;
   transition:
     fill var(--duration-fast) var(--ease-standard),
     stroke var(--duration-fast) var(--ease-standard),
@@ -44,27 +46,58 @@
   }
 }
 
+/* Clean photographic presentation at rest (e.g. Building Overview facade hotspots). */
+.hotspotClean .polygonHalo {
+  stroke: rgba(255, 255, 255, 0);
+  stroke-width: 0;
+}
+
+.hotspotClean .polygonShape {
+  fill: rgba(138, 70, 36, 0);
+  stroke: rgba(138, 70, 36, 0);
+  stroke-width: 0;
+  stroke-dasharray: none;
+}
+
 .hotspotGroup:not(.hotspotDisabled):hover .polygonHalo,
-.hotspotGroup:not(.hotspotDisabled):focus-visible .polygonHalo,
 .hotspotActive .polygonHalo,
 .hotspotSelected .polygonHalo {
-  stroke: #ffffff;
-  stroke-width: 7.5;
+  stroke: rgba(250, 248, 245, 0.88);
+  stroke-width: 4.5;
 }
 
 .hotspotGroup:not(.hotspotDisabled):hover .polygonShape,
 .hotspotActive .polygonShape {
-  fill: var(--color-hotspot-fill-active);
+  fill: rgba(138, 70, 36, 0.22);
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+
+.hotspotSelected .polygonShape {
+  fill: rgba(138, 70, 36, 0.3);
   stroke: var(--color-accent);
   stroke-width: 3;
   stroke-dasharray: none;
 }
 
-.hotspotSelected .polygonShape {
-  fill: rgba(138, 70, 36, 0.32);
-  stroke: var(--color-accent);
-  stroke-width: 3.5;
+.hotspotGroup:not(.hotspotDisabled).hotspotPressed .polygonHalo,
+.hotspotDebug:not(.hotspotDisabled).hotspotPressed .polygonHalo {
+  stroke: rgba(250, 248, 245, 0.94);
+  stroke-width: 5.5;
+}
+
+.hotspotGroup:not(.hotspotDisabled).hotspotPressed .polygonShape,
+.hotspotDebug:not(.hotspotDisabled).hotspotPressed .polygonShape {
+  fill: rgba(138, 70, 36, 0.38);
+  stroke: var(--color-accent-hover);
+  stroke-width: 4;
   stroke-dasharray: none;
+}
+
+.hotspotDebug .polygonHalo {
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 4;
 }
 
 .hotspotDebug .polygonShape {
@@ -82,26 +115,38 @@
   stroke-dasharray: none;
 }
 
-/* Keep keyboard focus unmistakable over selected, hover, and debug states */
-.hotspotGroup:focus-visible .polygonHalo {
+/* Keep keyboard focus unmistakable over clean resting, hover, selected, pressed, and debug states. */
+.hotspotGroup:not(.hotspotDisabled):focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.hotspotGroup:not(.hotspotDisabled):focus-visible .polygonHalo,
+.hotspotDebug:not(.hotspotDisabled):focus-visible .polygonHalo {
   stroke: #ffffff;
-  stroke-width: 8.5;
+  stroke-width: 8;
 }
 
-.hotspotGroup:focus-visible .polygonShape,
-.hotspotDebug:focus-visible .polygonShape {
-  fill: var(--color-hotspot-fill-active);
+.hotspotGroup:not(.hotspotDisabled):focus-visible .polygonShape,
+.hotspotDebug:not(.hotspotDisabled):focus-visible .polygonShape {
+  fill: rgba(138, 70, 36, 0.26);
   stroke: var(--color-ink-primary);
-  stroke-width: 4;
-  stroke-dasharray: 12 4;
+  stroke-width: 3.5;
+  stroke-dasharray: none;
 }
 
-.hotspotPressed .polygonShape,
-.hotspotDebug.hotspotPressed .polygonShape {
-  fill: rgba(138, 70, 36, 0.42);
-  stroke: var(--color-accent-hover);
-  stroke-width: 4.5;
-  stroke-dasharray: none;
+@media (forced-colors: active) {
+  .hotspotGroup:not(.hotspotDisabled):focus-visible .polygonHalo,
+  .hotspotDebug:not(.hotspotDisabled):focus-visible .polygonHalo {
+    stroke: Canvas;
+    stroke-width: 8;
+  }
+
+  .hotspotGroup:not(.hotspotDisabled):focus-visible .polygonShape,
+  .hotspotDebug:not(.hotspotDisabled):focus-visible .polygonShape {
+    stroke: Highlight;
+    stroke-width: 4;
+  }
 }
 
 .labelLayer {

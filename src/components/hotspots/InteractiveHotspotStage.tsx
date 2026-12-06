@@ -16,9 +16,11 @@ type InteractiveHotspotStageProps = {
   selectedId?: string | null;
   debugMode: boolean;
   showRestingLabels?: boolean;
+  restingAppearance?: 'outlined' | 'clean';
   loadingMode?: 'eager' | 'lazy';
   fetchPriority?: 'high' | 'auto' | 'low';
   progressiveHeroReveal?: boolean;
+  allowRetry?: boolean;
   mediaLayer?: ReactNode;
   showStatusBadge?: boolean;
   hideCaption?: boolean;
@@ -38,9 +40,11 @@ export function InteractiveHotspotStage({
   selectedId = null,
   debugMode,
   showRestingLabels = true,
+  restingAppearance = 'outlined',
   loadingMode = 'eager',
   fetchPriority = 'high',
   progressiveHeroReveal = false,
+  allowRetry = true,
   mediaLayer,
   showStatusBadge = true,
   hideCaption = false,
@@ -58,6 +62,7 @@ export function InteractiveHotspotStage({
         loadingMode={loadingMode}
         fetchPriority={fetchPriority}
         progressiveHeroReveal={progressiveHeroReveal}
+        allowRetry={allowRetry}
         mediaLayer={mediaLayer}
         showStatusBadge={showStatusBadge}
         hideCaption={hideCaption}
@@ -74,6 +79,7 @@ export function InteractiveHotspotStage({
               selectedId={selectedId}
               debugMode={debugMode}
               showRestingLabels={showRestingLabels}
+              restingAppearance={restingAppearance}
               onActiveChange={onActiveChange}
               onSelect={onSelect}
               onDebugCursorMove={setCursorPoint}

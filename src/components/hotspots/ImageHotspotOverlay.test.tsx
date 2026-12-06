@@ -214,4 +214,27 @@ describe('ImageHotspotOverlay & geometry helpers', () => {
     );
     expect(screen.getByText('Floor 01')).toBeInTheDocument();
   });
+
+  it('supports clean resting appearance while retaining debug outlines and full accessibility', () => {
+    render(
+      <ImageHotspotOverlay
+        svgViewBox={VIEW_BOX}
+        items={SAMPLE_ITEMS}
+        ariaLabel="Clean resting building hotspots"
+        activeId={null}
+        showRestingLabels={false}
+        restingAppearance="clean"
+        onActiveChange={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    const group = screen.getByRole('group', {
+      name: 'Clean resting building hotspots',
+    });
+    expect(group).toHaveAttribute('data-resting-appearance', 'clean');
+    const unit1Btn = screen.getByRole('button', { name: /Floor 01 · Unit 01/i });
+    expect(unit1Btn.getAttribute('class')).toMatch(/hotspotClean/);
+    expect(unit1Btn).toHaveAttribute('data-debug', 'false');
+  });
 });

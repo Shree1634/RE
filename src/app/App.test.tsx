@@ -48,15 +48,18 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     const user = userEvent.setup();
     const { container } = render(<App />);
 
-    // Stage One: video starts paused without autoplay
+    // Stage One: video starts paused without autoplay and avoids duplicating "Aurelia Residence" in panel heading or root breadcrumbs
     const video = container.querySelector('video') as HTMLVideoElement | null;
     expect(video).not.toBeNull();
     expect(video).not.toHaveAttribute('autoplay');
     expect(video!.paused).toBe(true);
     expect(video!.muted).toBe(true);
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Aurelia Residence' }),
+      screen.getByRole('heading', { level: 1, name: 'Architectural Approach' }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('navigation', { name: 'Exploration path' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
 
     // Stage One has zero active SVG hotspots over the video
@@ -86,6 +89,7 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
       name: /Aurelia Residence five-floor selection hotspots/i,
     });
     expect(buildingHotspots).toHaveAttribute('viewBox', '0 0 2752 1536');
+    expect(buildingHotspots).toHaveAttribute('data-resting-appearance', 'clean');
 
     // Floor 01 renders two non-overlapping wings inside one Floor 01 interactive group
     const floor1SvgHotspot = within(buildingHotspots).getByRole('button', {
@@ -146,13 +150,23 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     expect(
       screen.queryByRole('button', { name: /Skip Intro — Select Floor/i }),
     ).not.toBeInTheDocument();
+
+    // Replay Approach returns cleanly to paused Stage One at start frame
+    await user.click(
+      screen.getByRole('button', { name: /Replay Approach/i }),
+    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Architectural Approach' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   });
 
-  it('advances scroll-scrubbed video downward, reverses upward, and transitions at final frame', () => {
+  it('advances scroll-scrubbed video downward, reverses upward, transitions at final frame, and renders dev scrub inspector in debug mode', async () => {
+    const user = userEvent.setup();
     const { container } = render(<App />);
     const video = container.querySelector('video') as HTMLVideoElement;
-    const runway = container.querySelector('[class*="runwayTrack"]') as HTMLElement;
-    const sticky = container.querySelector('[class*="stickyStage"]') as HTMLElement;
+    const runway = container.querySelector('[class*="desktopRunway"]') as HTMLElement;
+    const sticky = container.querySelector('[class*="workspaceGrid"]') as HTMLElement;
 
     vi.spyOn(runway, 'getBoundingClientRect').mockImplementation(
       () =>
@@ -182,6 +196,21 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
           toJSON: () => ({}),
         }) as DOMRect,
     );
+    const origGetComputedStyle = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudoElt) => {
+      const base = origGetComputedStyle(el, pseudoElt);
+      if (el === sticky) {
+        return new Proxy(base, {
+          get(target, prop, receiver) {
+            if (prop === 'top') return '0px';
+            if (prop === 'position') return 'sticky';
+            const value = Reflect.get(target, prop, receiver);
+            return typeof value === 'function' ? value.bind(target) : value;
+          },
+        });
+      }
+      return base;
+    });
 
     Object.defineProperty(video, 'duration', { configurable: true, value: 7.833333 });
     Object.defineProperty(video, 'readyState', { configurable: true, value: 4 });
@@ -202,6 +231,14 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
     expect(video.currentTime).toBeCloseTo(3.916, 2);
     expect(video.paused).toBe(true);
+
+    // Enable dev Scrub Inspector via footer toggle
+    await user.click(screen.getByRole('button', { name: /Hotspot Debug: Off/i }));
+    const scrubInspector = screen.getByRole('region', {
+      name: 'Development scroll scrub inspector',
+    });
+    expect(within(scrubInspector).getByText('50%')).toBeInTheDocument();
+    expect(within(scrubInspector).getByText('7.833s')).toBeInTheDocument();
 
     // Reach end of runway -> Stage Two active
     act(() => {
@@ -294,7 +331,8 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     ).toBeInTheDocument();
   });
 
-  it('renders interactive Stage Two immediately when prefers-reduced-motion is enabled', () => {
+  it('renders interactive Stage Two immediately when prefers-reduced-motion is enabled', async () => {
+    const user = userEvent.setup();
     mockMatchMedia(true);
     render(<App />);
 
@@ -304,9 +342,35 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     expect(
       screen.queryByRole('button', { name: /Skip Intro — Select Floor/i }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Entrance Approach' }),
-    ).toBeInTheDocument();
+
+    const viewEntranceBtn = screen.getByRole('button', {
+      name: 'View Entrance Approach',
+    });
+    expect(viewEntranceBtn).toBeInTheDocument();
+
+    await user.click(viewEntranceBtn);
+    const entranceHeading = screen.getByRole('heading', {
+      level: 1,
+      name: 'Entrance Approach',
+    });
+    expect(entranceHeading).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((r) => window.requestAnimationFrame(() => r(undefined)));
+    });
+    expect(entranceHeading).toHaveFocus();
+
+    await user.click(
+      screen.getByRole('button', { name: /Return to Interactive Aerial/i }),
+    );
+    const aerialHeading = screen.getByRole('heading', {
+      level: 1,
+      name: 'Select a Floor',
+    });
+    expect(aerialHeading).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((r) => window.requestAnimationFrame(() => r(undefined)));
+    });
+    expect(aerialHeading).toHaveFocus();
   });
 
   it('falls back gracefully to static interactive aerial if the video source fails', () => {
@@ -317,7 +381,7 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     fireEvent.error(source!);
     expect(container.querySelector('video')).toBeNull();
     expect(
-      screen.getByText(/Intro clip unavailable — displaying interactive architectural aerial directly/i),
+      screen.getByText(/Intro clip unavailable/i),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Level 05 — Penthouse Balcony Plate/i }),
@@ -343,7 +407,7 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     render(<App />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Aurelia Residence' }),
+      screen.getByRole('heading', { level: 1, name: 'Architectural Approach' }),
     ).toBeInTheDocument();
     expect(window.location.hash).toBe('#/building');
   });

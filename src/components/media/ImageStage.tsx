@@ -9,6 +9,7 @@ type ImageStageProps = {
   loadingMode?: 'eager' | 'lazy';
   fetchPriority?: 'high' | 'auto' | 'low';
   progressiveHeroReveal?: boolean;
+  allowRetry?: boolean;
   variant?: 'default' | 'dark';
   overlay?: ReactNode;
   mediaLayer?: ReactNode;
@@ -30,6 +31,7 @@ type InnerMediaProps = {
   loadingMode: 'eager' | 'lazy';
   fetchPriority: 'high' | 'auto' | 'low';
   progressiveHeroReveal: boolean;
+  allowRetry: boolean;
   showAssetKey: boolean;
   onStatusChange: (status: StageLoadState) => void;
   onMetricsChange?: (metrics: ImageMetrics | null) => void;
@@ -43,6 +45,7 @@ function ImageStageMedia({
   loadingMode,
   fetchPriority,
   progressiveHeroReveal,
+  allowRetry,
   showAssetKey,
   onStatusChange,
   onMetricsChange,
@@ -159,7 +162,7 @@ function ImageStageMedia({
         </svg>
         <p className={styles.fallbackTitle}>Visual pending — demo asset unavailable</p>
         <p className={styles.fallbackText}>{asset.alt}</p>
-        {asset.src.trim().length > 0 ? (
+        {allowRetry && asset.src.trim().length > 0 ? (
           <button
             ref={retryButtonRef}
             type="button"
@@ -245,6 +248,7 @@ export function ImageStage({
   loadingMode = 'lazy',
   fetchPriority = 'auto',
   progressiveHeroReveal = false,
+  allowRetry = true,
   variant = 'default',
   overlay,
   mediaLayer,
@@ -330,6 +334,7 @@ export function ImageStage({
                 loadingMode={loadingMode}
                 fetchPriority={fetchPriority}
                 progressiveHeroReveal={progressiveHeroReveal}
+                allowRetry={allowRetry}
                 showAssetKey={showAssetKey}
                 onStatusChange={setMediaStatus}
                 onMetricsChange={onImageMetrics}

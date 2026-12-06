@@ -185,15 +185,17 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
       }
       onGoHome={() => commitNavigation(INITIAL_SELECTION)}
       navigationBar={
-        <Breadcrumbs
-          building={building}
-          level={resolved.selection.level}
-          floor={resolved.floor}
-          apartment={resolved.apartment}
-          room={resolved.room}
-          onNavigate={commitNavigation}
-          onBack={() => commitNavigation(navigateBack(resolved.selection))}
-        />
+        resolved.selection.level !== 'building' ? (
+          <Breadcrumbs
+            building={building}
+            level={resolved.selection.level}
+            floor={resolved.floor}
+            apartment={resolved.apartment}
+            room={resolved.room}
+            onNavigate={commitNavigation}
+            onBack={() => commitNavigation(navigateBack(resolved.selection))}
+          />
+        ) : undefined
       }
     >
       <div
@@ -207,6 +209,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
             debugMode={activeDebugMode}
             focusHeadingOnMount={shouldFocusHeading}
             initialStage={buildingEntryMode}
+            onReplayIntro={() => setBuildingEntryMode('intro')}
             onSelectFloor={(floorId) => commitNavigation(selectFloor(floorId))}
           />
         ) : null}

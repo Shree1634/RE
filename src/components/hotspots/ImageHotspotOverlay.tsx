@@ -23,6 +23,7 @@ type ImageHotspotOverlayProps = {
   selectedId?: string | null;
   debugMode?: boolean;
   showRestingLabels?: boolean;
+  restingAppearance?: 'outlined' | 'clean';
   onActiveChange: (id: string | null) => void;
   onSelect: (id: string) => void;
   onDebugCursorMove?: (point: Point | null) => void;
@@ -91,6 +92,7 @@ export function ImageHotspotOverlay({
   selectedId = null,
   debugMode = false,
   showRestingLabels = true,
+  restingAppearance = 'outlined',
   onActiveChange,
   onSelect,
   onDebugCursorMove,
@@ -142,6 +144,7 @@ export function ImageHotspotOverlay({
       preserveAspectRatio="xMidYMid meet"
       role="group"
       aria-label={ariaLabel}
+      data-resting-appearance={restingAppearance}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >
@@ -160,6 +163,7 @@ export function ImageHotspotOverlay({
 
         const groupClasses = [
           styles.hotspotGroup,
+          restingAppearance === 'clean' ? styles.hotspotClean : '',
           isActive ? styles.hotspotActive : '',
           isSelected ? styles.hotspotSelected : '',
           isPressed ? styles.hotspotPressed : '',

@@ -5,6 +5,9 @@ import { afterEach, beforeEach, vi } from 'vitest';
 beforeEach(() => {
   window.scrollTo = vi.fn();
   Element.prototype.scrollIntoView = vi.fn();
+  if (typeof HTMLMediaElement !== 'undefined') {
+    HTMLMediaElement.prototype.load = vi.fn();
+  }
 });
 
 afterEach(() => {

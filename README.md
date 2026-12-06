@@ -67,7 +67,7 @@ Then append `?debug=1` or click **Hotspot Debug** in the footer. Unset `VITE_ENA
 
 ### 2. Current Content, Video & Truthfulness Status (`ADR-013`)
 - All six supplied Aurelia Residence renders (`2752×1536`, exact `43:24` aspect ratio) are flagged `approvalStatus: "illustrative-concept"`.
-- **Intro Video (`Building.introVideo`):** Serves `/assets/video/aurelia-residence-intro-1080p-gop4.mp4` (`1920×1080`, `24 fps`, `7.833s`, muted `faststart` `GOP=4` derivative) inside a sticky natural-scroll runway (`useScrollScrubVideo.ts`) with paused start frame, `Skip Intro`, reverse scrolling, `prefers-reduced-motion` static fallback, and slow-load/error fallback into the matched `building-aerial` (`2752×1536`) Stage Two canvas.
+- **Intro Video (`Building.introVideo`):** Serves `/assets/video/aurelia-residence-intro-1080p-gop4.mp4` (`1920×1080`, `24 fps`, `7.833s`, muted `faststart` `GOP=4` derivative) inside a reusable `250svh` sticky natural-scroll runway ([useScrollScrubVideo.ts](src/components/building/useScrollScrubVideo.ts), documented in [docs/SCROLL_SCRUBBING_GUIDE.md](docs/SCROLL_SCRUBBING_GUIDE.md)) with paused start frame, `Skip Intro`, `Replay Approach`, reverse scrolling, `prefers-reduced-motion` static fallback, and slow-load/error fallback into the matched `building-aerial` (`2752×1536`) Stage Two canvas.
 - **Building & Internal Geometry:** Five Option-A upper residential floor polygons (`floor-01`..`floor-05`, with `Floor 01` split across left and right wings flanking the non-selectable Ground Lobby) are mapped to `building-aerial.png`; floor-to-apartment and apartment-to-room SVG polygons remain flagged `isSampleGeometry: true` until CAD-verified floor plates replace the illustrative templates.
 
 ### 3. How to Replace Assets and Finalize SVG Hotspots
@@ -84,3 +84,4 @@ Then append `?debug=1` or click **Hotspot Debug** in the footer. Unset `VITE_ENA
 - Product & UX specs: [docs/PRODUCT_BRIEF.md](docs/PRODUCT_BRIEF.md), [docs/UX_FLOW_AND_INTERACTIONS.md](docs/UX_FLOW_AND_INTERACTIONS.md)
 - Architecture, Data & Assets: [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md), [docs/DATA_MODEL.md](docs/DATA_MODEL.md), [docs/ASSET_SPECIFICATION.md](docs/ASSET_SPECIFICATION.md)
 - Quality & Decision Log: [docs/QUALITY_SECURITY_AND_ACCESSIBILITY.md](docs/QUALITY_SECURITY_AND_ACCESSIBILITY.md), [docs/DECISION_LOG.md](docs/DECISION_LOG.md)
+- Reusable Engineering Guides: [docs/SCROLL_SCRUBBING_GUIDE.md](docs/SCROLL_SCRUBBING_GUIDE.md)

@@ -39,14 +39,18 @@ export function Breadcrumbs({
   onNavigate,
   onBack,
 }: BreadcrumbsProps) {
-  const currentCrumbRef = useRef<HTMLSpanElement>(null);
+  const trailRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
-    const el = currentCrumbRef.current;
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const trail = trailRef.current;
+    if (trail && trail.scrollWidth > trail.clientWidth) {
+      trail.scrollLeft = trail.scrollWidth;
     }
   }, [level, floor?.id, apartment?.id, room?.id]);
+
+  if (level === 'building') {
+    return null;
+  }
 
   const crumbs: CrumbEntry[] = [
     {
@@ -93,8 +97,6 @@ export function Breadcrumbs({
         return floor ? `Back to ${floor.shortLabel}` : 'Back to Floor';
       case 'floor':
         return `Back to ${building.name}`;
-      case 'building':
-        return null;
     }
   })();
 
@@ -112,7 +114,7 @@ export function Breadcrumbs({
           </button>
         ) : null}
 
-        <ol className={styles.trail}>
+        <ol ref={trailRef} className={styles.trail}>
           {crumbs.map((crumb, index) => {
             const isLast = index === crumbs.length - 1;
             return (
@@ -124,7 +126,6 @@ export function Breadcrumbs({
                 ) : null}
                 {isLast ? (
                   <span
-                    ref={currentCrumbRef}
                     className={styles.currentCrumb}
                     aria-current="page"
                   >

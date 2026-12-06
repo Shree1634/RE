@@ -7,15 +7,47 @@ import {
   type RefObject,
 } from 'react';
 
-type UseScrollScrubVideoOptions = {
-  desktopRunwayRef: RefObject<HTMLElement | null>;
-  desktopStickyRef: RefObject<HTMLElement | null>;
-  mobileRunwayRef: RefObject<HTMLElement | null>;
-  mobileStickyRef: RefObject<HTMLElement | null>;
+export type ScrollScrubTelemetry = {
+  runwayProgress: number;
+  scrollProgressPercent: number;
+  targetTimeSec: number;
+  currentTimeSec: number;
+  durationSec: number;
+  isSeeking: boolean;
+  pendingSeekTimeSec: number | null;
+  startY: number;
+  scrollSpanPx: number;
+  scrollY: number;
+  readyState: number;
+};
+
+export type UseScrollScrubVideoOptions = {
+  /** Primary unified sticky track container (preferred reusable wiring). */
+  runwayRef?: RefObject<HTMLElement | null>;
+  stickyRef?: RefObject<HTMLElement | null>;
+  /** Optional legacy split track refs if desktop & mobile use separate sticky containers. */
+  desktopRunwayRef?: RefObject<HTMLElement | null>;
+  desktopStickyRef?: RefObject<HTMLElement | null>;
+  mobileRunwayRef?: RefObject<HTMLElement | null>;
+  mobileStickyRef?: RefObject<HTMLElement | null>;
   videoRef: RefObject<HTMLVideoElement | null>;
   hasVideoSrc: boolean;
+  /** Changing videoSrc resets ready/failed states cleanly when reusing the hook across sources. */
+  videoSrc?: string;
   initialStage: 'intro' | 'stage-two';
+  thresholds?: {
+    enter?: number;
+    exit?: number;
+  };
+  seek?: {
+    minStepSeconds?: number;
+    watchdogMs?: number;
+    settleDelayMs?: number;
+  };
+  slowLoadThresholdMs?: number;
+  enableDebugTelemetry?: boolean;
   onStageTwoEntered?: () => void;
+  onReplayIntro?: () => void;
 };
 
 type NetworkInfoLike = {
@@ -23,11 +55,15 @@ type NetworkInfoLike = {
   effectiveType?: string;
 };
 
-const STAGE_TWO_ENTER_THRESHOLD = 0.995;
-const STAGE_TWO_EXIT_THRESHOLD = 0.985;
-const SEEK_STEP_MIN_SECONDS = 0.015;
-const SEEK_WATCHDOG_MS = 260;
-const SLOW_VIDEO_THRESHOLD_MS = 4000;
+const DEFAULT_STAGE_TWO_ENTER_THRESHOLD = 0.995;
+const DEFAULT_STAGE_TWO_EXIT_THRESHOLD = 0.985;
+// Aligned just below a 24 fps frame interval (41.67 ms) so slower runways do not enqueue sub-frame seeks,
+// while a trailing settle timer always commits the exact final frame once scrolling stops.
+const DEFAULT_SEEK_STEP_MIN_SECONDS = 0.036;
+const DEFAULT_SEEK_WATCHDOG_MS = 260;
+const MAX_SEEK_WATCHDOG_REARM_MS = 750;
+const DEFAULT_SETTLE_DELAY_MS = 100;
+const DEFAULT_SLOW_VIDEO_THRESHOLD_MS = 4000;
 
 function readPrefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -55,16 +91,54 @@ function clamp01(value: number): number {
   return Math.min(Math.max(value, 0), 1);
 }
 
+function readDuration(video: HTMLVideoElement | null): number {
+  if (!video || !Number.isFinite(video.duration) || video.duration <= 0) {
+    return 0;
+  }
+  return video.duration;
+}
+
+function ensureMutedAndPaused(video: HTMLVideoElement): void {
+  if (!video.muted) {
+    video.muted = true;
+  }
+  if (!video.defaultMuted) {
+    video.defaultMuted = true;
+  }
+  if (!video.paused && typeof video.pause === 'function') {
+    try {
+      video.pause();
+    } catch {
+      // Ignore unimplemented media methods in test DOM shims.
+    }
+  }
+}
+
 export function useScrollScrubVideo({
+  runwayRef,
+  stickyRef,
   desktopRunwayRef,
   desktopStickyRef,
   mobileRunwayRef,
   mobileStickyRef,
   videoRef,
   hasVideoSrc,
+  videoSrc,
   initialStage,
+  thresholds,
+  seek,
+  slowLoadThresholdMs = DEFAULT_SLOW_VIDEO_THRESHOLD_MS,
+  enableDebugTelemetry = false,
   onStageTwoEntered,
+  onReplayIntro,
 }: UseScrollScrubVideoOptions) {
+  const enterThreshold = thresholds?.enter ?? DEFAULT_STAGE_TWO_ENTER_THRESHOLD;
+  const exitThreshold = thresholds?.exit ?? DEFAULT_STAGE_TWO_EXIT_THRESHOLD;
+  const minStepSeconds = seek?.minStepSeconds ?? DEFAULT_SEEK_STEP_MIN_SECONDS;
+  const watchdogMs = seek?.watchdogMs ?? DEFAULT_SEEK_WATCHDOG_MS;
+  const settleDelayMs = seek?.settleDelayMs ?? DEFAULT_SETTLE_DELAY_MS;
+  const collectTelemetry = import.meta.env.DEV && enableDebugTelemetry;
+
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(
     readPrefersReducedMotion,
   );
@@ -82,17 +156,22 @@ export function useScrollScrubVideo({
   const [progress, setProgress] = useState<number>(() =>
     initialStage === 'stage-two' || !shouldUseVideo ? 1 : 0,
   );
+  const [scrubTelemetry, setScrubTelemetry] = useState<ScrollScrubTelemetry | null>(
+    null,
+  );
 
   const progressRef = useRef(progress);
   const isStageTwoRef = useRef(isStageTwo);
   const runwayMetricsRef = useRef({ startY: 0, scrollSpan: 0 });
   const rafIdRef = useRef<number | null>(null);
+  const settleTimerRef = useRef<number | null>(null);
   const isSeekingRef = useRef(false);
   const pendingSeekTimeRef = useRef<number | null>(null);
   const lastAssignedTimeRef = useRef<number>(-1);
+  const latestTargetTimeRef = useRef<number>(0);
   const seekWatchdogRef = useRef<number | null>(null);
-  const restoredScrollRef = useRef(false);
   const restoreLockUntilRef = useRef(0);
+  const wasStageTwoReturnRef = useRef(initialStage === 'stage-two');
 
   useEffect(() => {
     progressRef.current = progress;
@@ -101,6 +180,100 @@ export function useScrollScrubVideo({
   useEffect(() => {
     isStageTwoRef.current = isStageTwo;
   }, [isStageTwo]);
+
+  // Reset per-source status cleanly when reused across different videos.
+  useEffect(() => {
+    setVideoFailed(false);
+    setVideoReady(false);
+    setVideoSlowLoad(false);
+    lastAssignedTimeRef.current = -1;
+    pendingSeekTimeRef.current = null;
+    isSeekingRef.current = false;
+  }, [videoSrc]);
+
+  const emitTelemetry = useCallback(() => {
+    if (!collectTelemetry) {
+      return;
+    }
+    const video = videoRef.current;
+    const durationSec = readDuration(video);
+    const { startY, scrollSpan } = runwayMetricsRef.current;
+    const rawProgress = progressRef.current;
+    setScrubTelemetry({
+      runwayProgress: Math.round(rawProgress * 1000) / 1000,
+      scrollProgressPercent: Math.round(rawProgress * 100),
+      targetTimeSec: Math.round(latestTargetTimeRef.current * 1000) / 1000,
+      currentTimeSec:
+        video && Number.isFinite(video.currentTime)
+          ? Math.round(video.currentTime * 1000) / 1000
+          : 0,
+      durationSec: Math.round(durationSec * 1000) / 1000,
+      isSeeking: Boolean(isSeekingRef.current || video?.seeking),
+      pendingSeekTimeSec:
+        pendingSeekTimeRef.current !== null
+          ? Math.round(pendingSeekTimeRef.current * 1000) / 1000
+          : null,
+      startY: Math.round(startY),
+      scrollSpanPx: Math.round(scrollSpan),
+      scrollY: typeof window !== 'undefined' ? Math.round(window.scrollY) : 0,
+      readyState: video?.readyState ?? 0,
+    });
+  }, [collectTelemetry, videoRef]);
+
+  useEffect(() => {
+    if (!collectTelemetry) {
+      setScrubTelemetry(null);
+      return;
+    }
+    emitTelemetry();
+  }, [collectTelemetry, emitTelemetry, isStageTwo, videoReady]);
+
+  const clearSeekWatchdog = useCallback(() => {
+    if (seekWatchdogRef.current !== null) {
+      window.clearTimeout(seekWatchdogRef.current);
+      seekWatchdogRef.current = null;
+    }
+  }, []);
+
+  const clearSettleTimer = useCallback(() => {
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+  }, []);
+
+  const clearAsyncSchedulers = useCallback(() => {
+    if (rafIdRef.current !== null && typeof window !== 'undefined') {
+      window.cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+    clearSeekWatchdog();
+    clearSettleTimer();
+    pendingSeekTimeRef.current = null;
+    isSeekingRef.current = false;
+  }, [clearSeekWatchdog, clearSettleTimer]);
+
+  const releaseVideoDecoder = useCallback(
+    (explicitVideo?: HTMLVideoElement | null) => {
+      const video = explicitVideo ?? videoRef.current;
+      if (!video) {
+        return;
+      }
+      ensureMutedAndPaused(video);
+      try {
+        video.removeAttribute('src');
+        for (const source of video.querySelectorAll('source')) {
+          source.removeAttribute('src');
+        }
+        if (typeof video.load === 'function') {
+          video.load();
+        }
+      } catch {
+        // Ignore read-only media attributes in simulated test DOM environments.
+      }
+    },
+    [videoRef],
+  );
 
   // Listen to runtime reduced-motion toggles (including Chrome DevTools emulation).
   useEffect(() => {
@@ -111,17 +284,26 @@ export function useScrollScrubVideo({
     const handleChange = () => {
       setPrefersReducedMotion(mq.matches);
       if (mq.matches) {
+        clearAsyncSchedulers();
+        restoreLockUntilRef.current = 0;
         isStageTwoRef.current = true;
         progressRef.current = 1;
         setIsStageTwo(true);
         setProgress(1);
+        if (typeof window.scrollTo === 'function') {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }
       }
     };
-    mq.addEventListener('change', handleChange);
-    return () => mq.removeEventListener('change', handleChange);
-  }, []);
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', handleChange);
+      return () => mq.removeEventListener('change', handleChange);
+    }
+    mq.addListener(handleChange);
+    return () => mq.removeListener(handleChange);
+  }, [clearAsyncSchedulers]);
 
-  // Collapse immediately to Stage Two if video is unavailable or failed.
+  // Collapse immediately to Stage Two if video is unavailable, constrained, or failed.
   useEffect(() => {
     if (!shouldUseVideo && !isStageTwoRef.current) {
       isStageTwoRef.current = true;
@@ -131,7 +313,7 @@ export function useScrollScrubVideo({
     }
   }, [shouldUseVideo]);
 
-  // Surface a non-blocking slow-load notice if the intro clip is still buffering after 4s.
+  // Surface a non-blocking slow-load notice if the intro clip is still buffering past threshold.
   useEffect(() => {
     if (!shouldUseVideo || videoReady || isStageTwo) {
       setVideoSlowLoad(false);
@@ -139,35 +321,41 @@ export function useScrollScrubVideo({
     }
     const timer = window.setTimeout(() => {
       setVideoSlowLoad(true);
-    }, SLOW_VIDEO_THRESHOLD_MS);
+    }, slowLoadThresholdMs);
     return () => window.clearTimeout(timer);
-  }, [shouldUseVideo, videoReady, isStageTwo]);
+  }, [isStageTwo, shouldUseVideo, slowLoadThresholdMs, videoReady]);
 
   const measureRunway = useCallback(() => {
-    const desktopRunway = desktopRunwayRef.current;
-    const desktopSticky = desktopStickyRef.current;
-    const mobileRunway = mobileRunwayRef.current;
-    const mobileSticky = mobileStickyRef.current;
+    const primaryRunway = runwayRef?.current ?? null;
+    const primarySticky = stickyRef?.current ?? null;
+    let activeRunway = primaryRunway;
+    let activeSticky = primarySticky;
 
-    const useDesktopSticky = Boolean(
-      desktopRunway &&
-        desktopSticky &&
-        typeof window !== 'undefined' &&
-        window.getComputedStyle(desktopSticky).position === 'sticky',
-    );
-
-    const activeRunway = useDesktopSticky ? desktopRunway : mobileRunway;
-    const activeSticky = useDesktopSticky ? desktopSticky : mobileSticky;
     if (!activeRunway) {
-      return { startY: 0, scrollSpan: 0 };
+      const desktopRunway = desktopRunwayRef?.current ?? null;
+      const desktopSticky = desktopStickyRef?.current ?? null;
+      const mobileRunway = mobileRunwayRef?.current ?? null;
+      const mobileSticky = mobileStickyRef?.current ?? null;
+      const useDesktopSticky = Boolean(
+        desktopRunway &&
+          desktopSticky &&
+          typeof window !== 'undefined' &&
+          window.getComputedStyle(desktopSticky).position === 'sticky',
+      );
+      activeRunway = useDesktopSticky ? desktopRunway : mobileRunway;
+      activeSticky = useDesktopSticky ? desktopSticky : mobileSticky;
+    }
+
+    if (!activeRunway || typeof window === 'undefined') {
+      runwayMetricsRef.current = { startY: 0, scrollSpan: 0 };
+      return runwayMetricsRef.current;
     }
 
     const runwayRect = activeRunway.getBoundingClientRect();
     const stickyRect = activeSticky?.getBoundingClientRect();
-    const stickyStyleTop =
-      activeSticky && typeof window !== 'undefined'
-        ? Number.parseFloat(window.getComputedStyle(activeSticky).top) || 0
-        : 0;
+    const stickyStyleTop = activeSticky
+      ? Number.parseFloat(window.getComputedStyle(activeSticky).top) || 0
+      : 0;
     const stickyHeight = stickyRect ? stickyRect.height : window.innerHeight;
 
     const startY = Math.max(0, runwayRect.top + window.scrollY - stickyStyleTop);
@@ -184,78 +372,90 @@ export function useScrollScrubVideo({
 
     runwayMetricsRef.current = { startY, scrollSpan };
     return runwayMetricsRef.current;
-  }, [desktopRunwayRef, desktopStickyRef, mobileRunwayRef, mobileStickyRef]);
-
-  const clearSeekWatchdog = useCallback(() => {
-    if (seekWatchdogRef.current !== null) {
-      window.clearTimeout(seekWatchdogRef.current);
-      seekWatchdogRef.current = null;
-    }
-  }, []);
+  }, [
+    desktopRunwayRef,
+    desktopStickyRef,
+    mobileRunwayRef,
+    mobileStickyRef,
+    runwayRef,
+    stickyRef,
+  ]);
 
   const scheduleVideoSeek = useCallback(
-    (targetTime: number) => {
+    (targetTime: number, options?: { exact?: boolean }) => {
       const video = videoRef.current;
       if (!video || !shouldUseVideo || video.readyState < 1) {
         return;
       }
-      const duration = video.duration;
-      if (!Number.isFinite(duration) || duration <= 0) {
+      const duration = readDuration(video);
+      if (duration <= 0) {
         return;
       }
 
       const clamped = Math.min(Math.max(targetTime, 0), duration);
+      latestTargetTimeRef.current = clamped;
       const isEndpoint = clamped === 0 || Math.abs(clamped - duration) < 0.002;
+      const forceExact = Boolean(options?.exact || isEndpoint);
+
+      // Single-flight latest-wins coalescing BEFORE step thresholds so micro-reversals overwrite stale pending targets.
+      if (isSeekingRef.current || video.seeking) {
+        pendingSeekTimeRef.current = clamped;
+        emitTelemetry();
+        return;
+      }
+
       if (
-        !isEndpoint &&
+        !forceExact &&
         lastAssignedTimeRef.current >= 0 &&
-        Math.abs(clamped - lastAssignedTimeRef.current) < SEEK_STEP_MIN_SECONDS
+        Math.abs(clamped - lastAssignedTimeRef.current) < minStepSeconds
       ) {
+        emitTelemetry();
         return;
       }
 
       if (Math.abs(video.currentTime - clamped) < 0.001) {
         lastAssignedTimeRef.current = clamped;
-        return;
-      }
-
-      if (isSeekingRef.current || video.seeking) {
-        pendingSeekTimeRef.current = clamped;
+        emitTelemetry();
         return;
       }
 
       try {
-        if (!video.paused && typeof video.pause === 'function') {
-          video.pause();
-        }
+        ensureMutedAndPaused(video);
         isSeekingRef.current = true;
         pendingSeekTimeRef.current = null;
         lastAssignedTimeRef.current = clamped;
         video.currentTime = clamped;
+        emitTelemetry();
 
-        clearSeekWatchdog();
-        seekWatchdogRef.current = window.setTimeout(() => {
-          isSeekingRef.current = false;
-          const queued = pendingSeekTimeRef.current;
-          pendingSeekTimeRef.current = null;
-          if (queued !== null) {
-            scheduleVideoSeek(queued);
-          }
-        }, SEEK_WATCHDOG_MS);
+        const armWatchdog = (delayMs: number) => {
+          clearSeekWatchdog();
+          seekWatchdogRef.current = window.setTimeout(() => {
+            if (video.seeking && delayMs < MAX_SEEK_WATCHDOG_REARM_MS) {
+              armWatchdog(MAX_SEEK_WATCHDOG_REARM_MS);
+              return;
+            }
+            isSeekingRef.current = false;
+            const queued = pendingSeekTimeRef.current;
+            pendingSeekTimeRef.current = null;
+            emitTelemetry();
+            if (queued !== null) {
+              scheduleVideoSeek(queued, { exact: true });
+            }
+          }, delayMs);
+        };
+        armWatchdog(watchdogMs);
       } catch {
         isSeekingRef.current = false;
       }
     },
-    [clearSeekWatchdog, shouldUseVideo, videoRef],
+    [clearSeekWatchdog, emitTelemetry, minStepSeconds, shouldUseVideo, videoRef, watchdogMs],
   );
 
-  // When returning from deep routes into Stage Two, lock restoration briefly against post-hashchange fragment scrolls.
+  // Manage mount scroll position cleanly: return-to-stage-two locks end of runway; fresh intro starts strictly at y=0.
   useLayoutEffect(() => {
-    if (restoredScrollRef.current) {
-      return;
-    }
-    restoredScrollRef.current = true;
+    let mountRafId: number | null = null;
     if (initialStage === 'stage-two' && shouldUseVideo) {
+      wasStageTwoReturnRef.current = true;
       restoreLockUntilRef.current = Date.now() + 450;
       const syncToEnd = () => {
         const { startY, scrollSpan } = measureRunway();
@@ -268,22 +468,71 @@ export function useScrollScrubVideo({
       };
       syncToEnd();
       if (typeof window.requestAnimationFrame === 'function') {
-        window.requestAnimationFrame(() => {
+        mountRafId = window.requestAnimationFrame(() => {
           if (restoreLockUntilRef.current > Date.now()) {
             syncToEnd();
           }
         });
       }
+    } else if (
+      initialStage === 'intro' &&
+      shouldUseVideo &&
+      typeof window !== 'undefined' &&
+      window.scrollY > 0 &&
+      typeof window.scrollTo === 'function'
+    ) {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
+
+    return () => {
+      if (mountRafId !== null && typeof window !== 'undefined') {
+        window.cancelAnimationFrame(mountRafId);
+      }
+    };
   }, [initialStage, measureRunway, shouldUseVideo]);
+
+  const commitProgressUI = useCallback(
+    (nextProgress: number) => {
+      const prevCommitted = progressRef.current;
+      progressRef.current = nextProgress;
+      // Quantize UI React state updates to 0.5% increments while retaining exact float in progressRef for seeking.
+      if (
+        Math.round(nextProgress * 200) !== Math.round(prevCommitted * 200) ||
+        nextProgress === 0 ||
+        nextProgress === 1
+      ) {
+        setProgress(nextProgress);
+      }
+    },
+    [],
+  );
+
+  const scheduleSettleSeek = useCallback(() => {
+    clearSettleTimer();
+    settleTimerRef.current = window.setTimeout(() => {
+      settleTimerRef.current = null;
+      const video = videoRef.current;
+      const duration = readDuration(video);
+      if (!video || !shouldUseVideo || duration <= 0) {
+        return;
+      }
+      const exactTarget = clamp01(progressRef.current) * duration;
+      if (Math.abs(video.currentTime - exactTarget) > 0.004) {
+        scheduleVideoSeek(exactTarget, { exact: true });
+      }
+    }, settleDelayMs);
+  }, [clearSettleTimer, scheduleVideoSeek, settleDelayMs, shouldUseVideo, videoRef]);
 
   const applyScrollProgress = useCallback(() => {
     rafIdRef.current = null;
-    if (!shouldUseVideo) {
+    if (!shouldUseVideo || typeof window === 'undefined') {
       return;
     }
 
-    const { startY, scrollSpan } = measureRunway();
+    let { startY, scrollSpan } = runwayMetricsRef.current;
+    if (scrollSpan <= 0) {
+      ({ startY, scrollSpan } = measureRunway());
+    }
     if (scrollSpan <= 0) {
       return;
     }
@@ -291,7 +540,7 @@ export function useScrollScrubVideo({
     const nextProgress = clamp01((window.scrollY - startY) / scrollSpan);
     if (
       restoreLockUntilRef.current > Date.now() &&
-      nextProgress < STAGE_TWO_EXIT_THRESHOLD
+      nextProgress < exitThreshold
     ) {
       if (typeof window.scrollTo === 'function') {
         window.scrollTo({
@@ -302,32 +551,57 @@ export function useScrollScrubVideo({
       return;
     }
 
-    progressRef.current = nextProgress;
-    setProgress(nextProgress);
+    commitProgressUI(nextProgress);
 
-    if (!isStageTwoRef.current && nextProgress >= STAGE_TWO_ENTER_THRESHOLD) {
+    let stageChanged = false;
+    if (!isStageTwoRef.current && nextProgress >= enterThreshold) {
       isStageTwoRef.current = true;
       setIsStageTwo(true);
+      stageChanged = true;
       onStageTwoEntered?.();
-    } else if (isStageTwoRef.current && nextProgress < STAGE_TWO_EXIT_THRESHOLD) {
+    } else if (isStageTwoRef.current && nextProgress < exitThreshold) {
       isStageTwoRef.current = false;
+      wasStageTwoReturnRef.current = false;
       setIsStageTwo(false);
+      stageChanged = true;
+    }
+
+    if (stageChanged) {
+      window.requestAnimationFrame(() => {
+        measureRunway();
+        emitTelemetry();
+      });
     }
 
     const video = videoRef.current;
-    if (video && Number.isFinite(video.duration) && video.duration > 0) {
-      const effectiveProgress =
-        nextProgress >= STAGE_TWO_ENTER_THRESHOLD ? 1 : nextProgress;
-      scheduleVideoSeek(effectiveProgress * video.duration);
+    const duration = readDuration(video);
+    if (duration > 0) {
+      const effectiveProgress = nextProgress >= enterThreshold ? 1 : nextProgress;
+      scheduleVideoSeek(effectiveProgress * duration);
+      scheduleSettleSeek();
+    } else {
+      emitTelemetry();
     }
-  }, [measureRunway, onStageTwoEntered, scheduleVideoSeek, shouldUseVideo, videoRef]);
+  }, [
+    commitProgressUI,
+    emitTelemetry,
+    enterThreshold,
+    exitThreshold,
+    measureRunway,
+    onStageTwoEntered,
+    scheduleSettleSeek,
+    scheduleVideoSeek,
+    shouldUseVideo,
+    videoRef,
+  ]);
 
   useEffect(() => {
-    if (!shouldUseVideo) {
+    if (!shouldUseVideo || typeof window === 'undefined') {
       return;
     }
 
     measureRunway();
+    emitTelemetry();
 
     const handleScroll = () => {
       if (rafIdRef.current === null) {
@@ -336,8 +610,15 @@ export function useScrollScrubVideo({
     };
 
     const handleResize = () => {
-      measureRunway();
-      if (isStageTwoRef.current && restoredScrollRef.current) {
+      const { startY, scrollSpan } = measureRunway();
+      if (isStageTwoRef.current && scrollSpan > 0 && wasStageTwoReturnRef.current) {
+        if (typeof window.scrollTo === 'function') {
+          window.scrollTo({
+            top: startY + scrollSpan,
+            behavior: 'instant' as ScrollBehavior,
+          });
+        }
+        emitTelemetry();
         return;
       }
       handleScroll();
@@ -357,9 +638,20 @@ export function useScrollScrubVideo({
     if (typeof ResizeObserver === 'function') {
       observer = new ResizeObserver(() => {
         measureRunway();
+        emitTelemetry();
       });
-      if (desktopRunwayRef.current) observer.observe(desktopRunwayRef.current);
-      if (mobileRunwayRef.current) observer.observe(mobileRunwayRef.current);
+      for (const candidate of [
+        runwayRef?.current,
+        stickyRef?.current,
+        desktopRunwayRef?.current,
+        desktopStickyRef?.current,
+        mobileRunwayRef?.current,
+        mobileStickyRef?.current,
+      ]) {
+        if (candidate) {
+          observer.observe(candidate);
+        }
+      }
     }
 
     return () => {
@@ -369,41 +661,50 @@ export function useScrollScrubVideo({
       window.removeEventListener('touchstart', clearRestoreLock);
       window.removeEventListener('keydown', clearRestoreLock);
       observer?.disconnect();
-      if (rafIdRef.current !== null) {
-        window.cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
-      }
-      clearSeekWatchdog();
+      clearAsyncSchedulers();
     };
   }, [
     applyScrollProgress,
-    clearSeekWatchdog,
+    clearAsyncSchedulers,
     desktopRunwayRef,
+    desktopStickyRef,
+    emitTelemetry,
     measureRunway,
     mobileRunwayRef,
+    mobileStickyRef,
+    runwayRef,
     shouldUseVideo,
+    stickyRef,
   ]);
+
+  // Release decoder memory and cancel pending fetches only when <video> detaches on unmount, error, or reduced-motion collapse.
+  // Capturing videoRef.current during setup ensures React 19 ref detachment (before passive effect cleanups) does not skip release.
+  useEffect(() => {
+    const video = videoRef.current;
+    return () => {
+      clearAsyncSchedulers();
+      if (video && !video.isConnected) {
+        releaseVideoDecoder(video);
+      }
+    };
+  }, [clearAsyncSchedulers, releaseVideoDecoder, shouldUseVideo, videoRef, videoSrc]);
 
   const handleVideoLoadedMetadata = useCallback(() => {
     const video = videoRef.current;
     if (!video) {
       return;
     }
-    if (!video.paused && typeof video.pause === 'function') {
-      try {
-        video.pause();
-      } catch {
-        // Ignore unimplemented media controls in non-browser DOM shims.
-      }
+    ensureMutedAndPaused(video);
+    const duration = readDuration(video);
+    if (duration > 0) {
+      const targetTime = isStageTwoRef.current
+        ? duration
+        : progressRef.current * duration;
+      scheduleVideoSeek(targetTime, { exact: true });
+    } else {
+      emitTelemetry();
     }
-    const targetTime =
-      isStageTwoRef.current && Number.isFinite(video.duration)
-        ? video.duration
-        : progressRef.current * (Number.isFinite(video.duration) ? video.duration : 0);
-    if (Number.isFinite(targetTime) && targetTime >= 0) {
-      scheduleVideoSeek(targetTime);
-    }
-  }, [scheduleVideoSeek, videoRef]);
+  }, [emitTelemetry, scheduleVideoSeek, videoRef]);
 
   const handleVideoLoadedData = useCallback(() => {
     setVideoReady(true);
@@ -411,28 +712,39 @@ export function useScrollScrubVideo({
     handleVideoLoadedMetadata();
   }, [handleVideoLoadedMetadata]);
 
+  const handleVideoSeeking = useCallback(() => {
+    emitTelemetry();
+  }, [emitTelemetry]);
+
   const handleVideoSeeked = useCallback(() => {
     isSeekingRef.current = false;
     clearSeekWatchdog();
     const queued = pendingSeekTimeRef.current;
     pendingSeekTimeRef.current = null;
+    emitTelemetry();
     if (queued !== null) {
-      scheduleVideoSeek(queued);
+      scheduleVideoSeek(queued, { exact: true });
     }
-  }, [clearSeekWatchdog, scheduleVideoSeek]);
+  }, [clearSeekWatchdog, emitTelemetry, scheduleVideoSeek]);
 
   const handleVideoError = useCallback(() => {
+    clearAsyncSchedulers();
+    restoreLockUntilRef.current = 0;
     setVideoFailed(true);
     isStageTwoRef.current = true;
     progressRef.current = 1;
     setIsStageTwo(true);
     setProgress(1);
+    releaseVideoDecoder();
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
-  }, []);
+  }, [clearAsyncSchedulers, releaseVideoDecoder]);
 
   const handleSkipIntro = useCallback(() => {
+    clearAsyncSchedulers();
+    restoreLockUntilRef.current = 0;
+    wasStageTwoReturnRef.current = true;
     const { startY, scrollSpan } = measureRunway();
     isStageTwoRef.current = true;
     progressRef.current = 1;
@@ -447,11 +759,54 @@ export function useScrollScrubVideo({
       });
     }
 
-    const video = videoRef.current;
-    if (video && Number.isFinite(video.duration) && video.duration > 0) {
-      scheduleVideoSeek(video.duration);
+    const duration = readDuration(videoRef.current);
+    if (duration > 0) {
+      latestTargetTimeRef.current = duration;
+      scheduleVideoSeek(duration, { exact: true });
+    } else {
+      emitTelemetry();
     }
-  }, [measureRunway, onStageTwoEntered, scheduleVideoSeek, videoRef]);
+  }, [
+    clearAsyncSchedulers,
+    emitTelemetry,
+    measureRunway,
+    onStageTwoEntered,
+    scheduleVideoSeek,
+    videoRef,
+  ]);
+
+  const handleReplayIntro = useCallback(() => {
+    if (!shouldUseVideo) {
+      return;
+    }
+    clearAsyncSchedulers();
+    restoreLockUntilRef.current = 0;
+    wasStageTwoReturnRef.current = false;
+    const { startY } = measureRunway();
+    isStageTwoRef.current = false;
+    progressRef.current = 0;
+    latestTargetTimeRef.current = 0;
+    setIsStageTwo(false);
+    setProgress(0);
+    onReplayIntro?.();
+
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({
+        top: startY > 0 ? startY : 0,
+        behavior: 'instant' as ScrollBehavior,
+      });
+    }
+
+    scheduleVideoSeek(0, { exact: true });
+    emitTelemetry();
+  }, [
+    clearAsyncSchedulers,
+    emitTelemetry,
+    measureRunway,
+    onReplayIntro,
+    scheduleVideoSeek,
+    shouldUseVideo,
+  ]);
 
   return {
     shouldUseVideo,
@@ -461,10 +816,14 @@ export function useScrollScrubVideo({
     videoSlowLoad,
     isStageTwo,
     progress,
+    scrubTelemetry,
+    measureRunway,
     handleVideoLoadedMetadata,
     handleVideoLoadedData,
+    handleVideoSeeking,
     handleVideoSeeked,
     handleVideoError,
     handleSkipIntro,
+    handleReplayIntro,
   };
 }
