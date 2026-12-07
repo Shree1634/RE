@@ -469,22 +469,23 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
     mockMatchMedia(true);
     const { container } = render(<App />);
 
-    // Reduced-motion visit leads with static Entrance Gate, explicit Open Floor Selection + Play Entrance Video, zero <video>
+    // Reduced-motion visit leads with static Entrance Gate, full-stage Play Entrance Video + compact Open Floor Selection, zero <video>
     expect(
       screen.getByRole('heading', { level: 1, name: 'Aurelia Residence' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Reduced motion active — static entrance; choose Play Entrance Video to watch/i),
+      screen.getByText(/Reduced motion active — static entrance/i),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /^Tap to Explore/i }),
     ).not.toBeInTheDocument();
     expect(container.querySelector('video')).toBeNull();
 
-    // Explicit Play Entrance Video right on Stage 1 plays on explicit user gesture
-    await user.click(
-      screen.getByRole('button', { name: /^Play Entrance Video$/i }),
-    );
+    // Full-screen entrance image triggers Play Entrance Video on explicit tap (even in reduced motion)
+    const gateButton = container.querySelector('[class*="entranceCanvasButton"]');
+    expect(gateButton).not.toBeNull();
+    expect(gateButton).toHaveTextContent(/Play Entrance Video/i);
+    await user.click(gateButton!);
     const firstOptInVideo = container.querySelector('video') as HTMLVideoElement | null;
     expect(firstOptInVideo).not.toBeNull();
     expect(playSpy).toHaveBeenCalledTimes(1);
@@ -495,10 +496,9 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
     expect(container.querySelector('video')).toBeNull();
     expect(playSpy).toHaveBeenCalledTimes(1);
 
-    // Clicking clearly labeled Open Floor Selection goes straight to 5-floor selector
-    await user.click(
-      screen.getByRole('button', { name: /Open Floor Selection/i }),
-    );
+    // Compact bottom button Open Floor Selection skips video straight to 5-floor selector
+    const openSelectorBtn = screen.getByRole('button', { name: /^Open Floor Selection$/i });
+    await user.click(openSelectorBtn);
     expect(playSpy).toHaveBeenCalledTimes(1);
     expect(container.querySelector('video')).toBeNull();
     expect(

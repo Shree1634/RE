@@ -473,7 +473,7 @@ export function BuildingOverview({
     const activatedByKeyboard = event.detail === 0;
     setFailedVideo(null);
 
-    if (prefersReducedMotion || !hasIntroVideoSrc) {
+    if (!hasIntroVideoSrc) {
       pendingFocusTargetRef.current = 'heading';
       setStage('selector');
       return;
@@ -622,9 +622,12 @@ export function BuildingOverview({
 
   const statusAnnouncement = useMemo(() => {
     if (activeStage === 'entrance') {
-      return prefersReducedMotion && hasIntroVideoSrc
-        ? `${building.name} entrance gate. Reduced motion active. Open floor selection or explicitly choose Play Entrance Video.`
-        : `${building.name} entrance gate. Activate Tap to Explore to play the approach video or skip to floor selection.`;
+      if (!hasIntroVideoSrc) {
+        return `${building.name} entrance gate. Activate Open Floor Selection to explore floors.`;
+      }
+      return prefersReducedMotion
+        ? `${building.name} entrance gate. Reduced motion active. Activate Play Entrance Video on the entrance view, or choose Open Floor Selection.`
+        : `${building.name} entrance gate. Activate Tap to Explore on the entrance view to play the approach video, or choose Skip to Floor Selection.`;
     }
     if (activeStage === 'video') {
       return `Playing cinematic entrance approach for ${building.name}.`;
@@ -645,8 +648,11 @@ export function BuildingOverview({
   const showBufferingIndicator =
     activeStage === 'video' && (isBuffering || (slowLoadNotice && !videoFrameReady));
 
-  const gateButtonText =
-    prefersReducedMotion || !hasIntroVideoSrc ? 'Open Floor Selection' : 'Tap to Explore';
+  const gateButtonText = !hasIntroVideoSrc
+    ? 'Open Floor Selection'
+    : prefersReducedMotion
+      ? 'Play Entrance Video'
+      : 'Tap to Explore';
 
   return (
     <section
@@ -718,9 +724,11 @@ export function BuildingOverview({
                       : styles.entranceCanvasButtonStandard
                   }`}
                   aria-label={
-                    prefersReducedMotion || !hasIntroVideoSrc
-                      ? `Open Floor Selection — Static entrance for ${building.name}`
-                      : `Tap to Explore — Play entrance video for ${building.name}`
+                    !hasIntroVideoSrc
+                      ? `Open Floor Selection — Open interactive floor selector for ${building.name}`
+                      : prefersReducedMotion
+                        ? `Play Entrance Video — Explicitly start entrance video for ${building.name}`
+                        : `Tap to Explore — Play entrance video for ${building.name}`
                   }
                   onClick={handleExploreEntrance}
                 >
@@ -763,29 +771,23 @@ export function BuildingOverview({
                 <div className={styles.bottomHudWrap}>
                   {prefersReducedMotion && hasIntroVideoSrc ? (
                     <p className={styles.reducedMotionPill}>
-                      Reduced motion active — static entrance; choose Play Entrance Video
-                      to watch.
+                      Reduced motion active — static entrance; select Play Entrance
+                      Video above or Open Floor Selection below.
                     </p>
                   ) : null}
-                  <div className={styles.introDock}>
-                    {prefersReducedMotion && hasIntroVideoSrc ? (
-                      <button
-                        type="button"
-                        onClick={handleExplicitPlayVideo}
-                        className={styles.dockButton}
-                      >
-                        Play Entrance Video
-                      </button>
-                    ) : (
+                  {hasIntroVideoSrc ? (
+                    <div className={styles.introDock}>
                       <button
                         type="button"
                         onClick={handleSkipIntro}
                         className={styles.dockSecondaryButton}
                       >
-                        Skip to Floor Selection
+                        {prefersReducedMotion
+                          ? 'Open Floor Selection'
+                          : 'Skip to Floor Selection'}
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  ) : null}
                 </div>
               ) : activeStage === 'video' ? (
                 <div className={styles.bottomHudWrap}>
@@ -976,29 +978,24 @@ export function BuildingOverview({
                     <p className={styles.panelDescription}>{building.summary}</p>
 
                     {prefersReducedMotion && hasIntroVideoSrc ? (
-                      <>
-                        <p className={styles.standardStatusNotice} role="status">
-                          Reduced motion is enabled — the entrance stays static and
-                          opens the floor selector directly, or choose Play Entrance
-                          Video below.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={handleExplicitPlayVideo}
-                          className={styles.standardSkipIntroButton}
-                        >
-                          Play Entrance Video
-                        </button>
-                      </>
-                    ) : (
+                      <p className={styles.standardStatusNotice} role="status">
+                        Reduced motion is enabled — the entrance stays static unless you
+                        select Play Entrance Video on the entrance view, or choose Open
+                        Floor Selection below.
+                      </p>
+                    ) : null}
+
+                    {hasIntroVideoSrc ? (
                       <button
                         type="button"
                         onClick={handleSkipIntro}
                         className={styles.standardSkipIntroButton}
                       >
-                        Skip to Floor Selection
+                        {prefersReducedMotion
+                          ? 'Open Floor Selection'
+                          : 'Skip to Floor Selection'}
                       </button>
-                    )}
+                    ) : null}
                   </div>
                 ) : activeStage === 'video' ? (
                   <div className={styles.introCard}>
