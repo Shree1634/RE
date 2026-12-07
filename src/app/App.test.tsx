@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BuildingOverview } from '../components/building/BuildingOverview.tsx';
 import { DEMO_BUILDING } from '../data/demo-property.ts';
 import { App } from './App.tsx';
 
@@ -86,8 +87,19 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
     expect(playSpy).toHaveBeenCalledTimes(1);
 
     fireEvent(video!, new Event('playing'));
+    fireEvent(video!, new Event('waiting'));
+    expect(container.querySelector('video')).not.toBeNull();
+    expect(video!.className).toContain('introVideoVisible');
 
-    // Video ended -> transitions into Stage 3 Interactive Aerial Selector & releases video
+    // Temporary zero-duration ended before metadata must NOT skip to selector
+    Object.defineProperty(video!, 'duration', { configurable: true, value: 0 });
+    Object.defineProperty(video!, 'readyState', { configurable: true, value: 0 });
+    fireEvent.ended(video!);
+    expect(container.querySelector('video')).not.toBeNull();
+
+    // Genuine video completion -> transitions into Stage 3 Interactive Aerial Selector & releases video
+    Object.defineProperty(video!, 'duration', { configurable: true, value: 7.833 });
+    Object.defineProperty(video!, 'readyState', { configurable: true, value: 4 });
     fireEvent.ended(video!);
     expect(container.querySelector('video')).toBeNull();
     expect(
@@ -215,15 +227,15 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
       screen.queryByRole('button', { name: /Tap to Explore/i }),
     ).not.toBeInTheDocument();
 
-    // Replay Entrance launches Stage 2 video cleanly on demand
+    // Explicit Replay Intro Video launches Stage 2 video cleanly on demand
     await user.click(
-      screen.getByRole('button', { name: /Replay Entrance/i }),
+      screen.getByRole('button', { name: /Replay Intro Video/i }),
     );
     expect(container.querySelector('video')).not.toBeNull();
     expect(playSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('supports Skip to Floor Selection, Skip Intro, mid-video mode toggle without restarting playback, and safe focus on ended', async () => {
+  it('supports Skip to Floor Selection, Return to Entrance without autoplay, Skip Intro, mid-video mode toggle, and safe focus on ended', async () => {
     const user = userEvent.setup();
     const playSpy = HTMLMediaElement.prototype.play as unknown as ReturnType<
       typeof vi.spyOn
@@ -240,8 +252,21 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
       screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
 
-    // Replay Entrance enters Stage 2 video -> toggling Immersive <-> Standard preserves the <video> node without re-calling play()
-    await user.click(screen.getByRole('button', { name: /Replay Entrance/i }));
+    // Return to Entrance Gate restores static Stage 1 without mounting or autoplaying video
+    await user.click(screen.getByRole('button', { name: /Return to Entrance Gate/i }));
+    expect(playSpy).not.toHaveBeenCalled();
+    expect(container.querySelector('video')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: /Tap to Explore/i }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: /Skip to Floor Selection/i }),
+    );
+    expect(playSpy).not.toHaveBeenCalled();
+
+    // Replay Intro Video enters Stage 2 video -> toggling Immersive <-> Standard preserves the <video> node without re-calling play()
+    await user.click(screen.getByRole('button', { name: /Replay Intro Video/i }));
     const initialVideoEl = container.querySelector('video');
     expect(initialVideoEl).not.toBeNull();
     expect(playSpy).toHaveBeenCalledTimes(1);
@@ -253,17 +278,56 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
     expect(playSpy).toHaveBeenCalledTimes(1);
 
     // If focus is in AppShell header controls when video ends, do not steal focus away
+    Object.defineProperty(initialVideoEl!, 'duration', { configurable: true, value: 7.833 });
+    Object.defineProperty(initialVideoEl!, 'readyState', { configurable: true, value: 4 });
     fireEvent.ended(initialVideoEl!);
     expect(standardToggleBack).toHaveFocus();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
 
-    // Switch back to Immersive -> Replay Entrance -> Skip Intro exits early into Stage 3
+    // Switch back to Immersive -> Replay Intro Video -> Skip Intro exits early into Stage 3
     await user.click(standardToggleBack);
-    await user.click(screen.getByRole('button', { name: /Replay Entrance/i }));
+    await user.click(screen.getByRole('button', { name: /Replay Intro Video/i }));
     await user.click(screen.getByRole('button', { name: 'Skip Intro' }));
     expect(container.querySelector('video')).toBeNull();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
+    ).toBeInTheDocument();
+  });
+
+  it('prevents unrequested autoplay when entering video stage without user gesture and resists repeated rapid clicks', async () => {
+    const user = userEvent.setup();
+    const playSpy = HTMLMediaElement.prototype.play as unknown as ReturnType<
+      typeof vi.spyOn
+    >;
+    const onStageChange = vi.fn();
+
+    const { unmount } = render(
+      <BuildingOverview
+        building={DEMO_BUILDING}
+        stage="video"
+        debugMode={false}
+        onStageChange={onStageChange}
+        onSelectFloor={vi.fn()}
+      />,
+    );
+
+    expect(playSpy).not.toHaveBeenCalled();
+    expect(onStageChange).toHaveBeenCalledWith('entrance');
+    unmount();
+
+    // Repeated synchronous clicks on Tap to Explore cannot trigger duplicate play() calls or skip straight to selector
+    onStageChange.mockClear();
+    const { container } = render(<App />);
+    const tapGate = screen.getByRole('button', { name: /Tap to Explore/i });
+    act(() => {
+      fireEvent.click(tapGate);
+      fireEvent.click(tapGate);
+    });
+    expect(container.querySelector('video')).not.toBeNull();
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Skip Intro' }));
     expect(
       screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
@@ -397,7 +461,7 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
     ).toBeInTheDocument();
   });
 
-  it('opens Stage 1 Entrance Gate under prefers-reduced-motion, skips video on tap, and permits opt-in Watch Entrance Video', async () => {
+  it('keeps entrance static without silent Tap-to-Explore bypass under prefers-reduced-motion and plays only via explicit user action', async () => {
     const user = userEvent.setup();
     const playSpy = HTMLMediaElement.prototype.play as unknown as ReturnType<
       typeof vi.spyOn
@@ -405,18 +469,37 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
     mockMatchMedia(true);
     const { container } = render(<App />);
 
-    // Reduced-motion visit still leads with Entrance Gate image and zero <video>
+    // Reduced-motion visit leads with static Entrance Gate, explicit Open Floor Selection + Play Entrance Video, zero <video>
     expect(
       screen.getByRole('heading', { level: 1, name: 'Aurelia Residence' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Reduced motion enabled — opens floor selection directly/i),
+      screen.getByText(/Reduced motion active — static entrance; choose Play Entrance Video to watch/i),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Tap to Explore/i }),
+    ).not.toBeInTheDocument();
     expect(container.querySelector('video')).toBeNull();
 
-    // Tapping Entrance Gate skips 7.8s video cleanly straight to 5-floor selector
-    await user.click(screen.getByRole('button', { name: /Tap to Explore/i }));
-    expect(playSpy).not.toHaveBeenCalled();
+    // Explicit Play Entrance Video right on Stage 1 plays on explicit user gesture
+    await user.click(
+      screen.getByRole('button', { name: /^Play Entrance Video$/i }),
+    );
+    const firstOptInVideo = container.querySelector('video') as HTMLVideoElement | null;
+    expect(firstOptInVideo).not.toBeNull();
+    expect(playSpy).toHaveBeenCalledTimes(1);
+
+    // Returning to Entrance never autoplays
+    fireEvent.ended(firstOptInVideo!);
+    await user.click(screen.getByRole('button', { name: /Return to Entrance Gate/i }));
+    expect(container.querySelector('video')).toBeNull();
+    expect(playSpy).toHaveBeenCalledTimes(1);
+
+    // Clicking clearly labeled Open Floor Selection goes straight to 5-floor selector
+    await user.click(
+      screen.getByRole('button', { name: /Open Floor Selection/i }),
+    );
+    expect(playSpy).toHaveBeenCalledTimes(1);
     expect(container.querySelector('video')).toBeNull();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
@@ -428,7 +511,7 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
     );
     const optInVideo = container.querySelector('video') as HTMLVideoElement | null;
     expect(optInVideo).not.toBeNull();
-    expect(playSpy).toHaveBeenCalledTimes(1);
+    expect(playSpy).toHaveBeenCalledTimes(2);
 
     fireEvent.ended(optInVideo!);
     expect(
@@ -449,7 +532,7 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
     ).toBeInTheDocument();
   });
 
-  it('omits Watch Entrance Video under reduced motion when no video is configured', async () => {
+  it('omits Play/Watch Entrance Video under reduced motion when no video is configured', async () => {
     const user = userEvent.setup();
     mockMatchMedia(true);
     const buildingWithoutVideo = {
@@ -458,7 +541,10 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
     };
     render(<App building={buildingWithoutVideo} />);
 
-    await user.click(screen.getByRole('button', { name: /Tap to Explore/i }));
+    expect(
+      screen.queryByRole('button', { name: /Play Entrance Video/i }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Open Floor Selection/i }));
     expect(
       screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
@@ -490,8 +576,8 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
       screen.getByText(/Entrance video unavailable — interactive five-floor selector active/i),
     ).toBeInTheDocument();
 
-    // Retry via Replay Entrance enters Stage 2; <video> error event also falls back cleanly
-    await user.click(screen.getByRole('button', { name: /Replay Entrance/i }));
+    // Retry via Replay Intro Video enters Stage 2; <video> error event also falls back cleanly
+    await user.click(screen.getByRole('button', { name: /Replay Intro Video/i }));
     const retryVideo = container.querySelector('video');
     expect(retryVideo).not.toBeNull();
 
@@ -647,7 +733,7 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
     window.history.replaceState(null, '', '#/building');
     mockMatchMedia(true);
     render(<App />);
-    await user.click(screen.getByRole('button', { name: /Tap to Explore/i }));
+    await user.click(screen.getByRole('button', { name: /Open Floor Selection/i }));
     finishVisibleImageLoads();
 
     const buildingHotspots = screen.getByRole('group', {

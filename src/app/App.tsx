@@ -97,6 +97,11 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
     selectionRef.current = selection;
   }, [selection]);
 
+  const buildingStageRef = useRef(buildingStage);
+  useEffect(() => {
+    buildingStageRef.current = buildingStage;
+  }, [buildingStage]);
+
   // Avoid yanking keyboard focus on initial page load; move focus only after interactive route switches.
   const hasNavigatedRef = useRef(false);
   const [focusShiftCount, setFocusShiftCount] = useState(0);
@@ -109,6 +114,12 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
     if (nextHash !== currentHash) {
       hasNavigatedRef.current = true;
       if (prevSelection.level !== 'building' && nextSelection.level === 'building') {
+        setBuildingStage('selector');
+      } else if (
+        prevSelection.level === 'building' &&
+        nextSelection.level !== 'building' &&
+        buildingStageRef.current === 'video'
+      ) {
         setBuildingStage('selector');
       }
       setNavDirection(getNavDirection(prevSelection.level, nextSelection.level));
@@ -155,6 +166,12 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
         if (
           prevSelection.level !== 'building' &&
           resolved.selection.level === 'building'
+        ) {
+          setBuildingStage('selector');
+        } else if (
+          prevSelection.level === 'building' &&
+          resolved.selection.level !== 'building' &&
+          buildingStageRef.current === 'video'
         ) {
           setBuildingStage('selector');
         }
