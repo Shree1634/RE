@@ -691,21 +691,21 @@
   "videos": [
     {
       "id": "asset-building-intro-clip",
-      "role": "building-intro-scroll-video",
+      "role": "building-intro-video",
       "approvalStatus": "illustrative-concept",
       "originalPath": "reference-assets/aurelia-residence/aurelia-residence-intro.mp4",
       "originalSizeBytes": 19841689,
       "originalSha256": "5dcea84ba0aa9de03a591d7c887132a46b8cd24574f54fdf25e4364bdfca0449",
-      "durationSec": 7.833333,
+      "durationSec": 7.833008,
       "fps": 24,
-      "width": 1920,
-      "height": 1080,
-      "derivativePath": "/assets/video/aurelia-residence-intro-1080p-gop4.mp4",
-      "derivativeSizeBytes": 14779739,
-      "derivativeSha256": "02ff339370b4ebb42d1d0f17e16193c6d2babe8162799d9e432a96f4d20c7df2",
-      "encodingSettings": "ffmpeg 9.1 libx264 high yuv420p -crf 25 -preset slow -bf 0 -g 4 -keyint_min 4 -sc_threshold 0 -an -map_metadata -1 -movflags +faststart",
-      "ssimAllVsMaster": 0.976968,
-      "psnrAvgDbVsMaster": 38.715695
+      "width": 1280,
+      "height": 720,
+      "derivativePath": "/assets/video/aurelia-residence-intro.mp4",
+      "derivativeSizeBytes": 2610639,
+      "derivativeSha256": "b62967b4bbe49170ef8312b1043b9be3094d5b3449a3263fcd2955580837415c",
+      "encodingSettings": "ffmpeg 9.1 libx264 high@4.0 yuv420p -vf scale=1280:720:flags=lanczos -crf 23 -preset slow -maxrate 2500k -bufsize 5000k -g 48 -keyint_min 24 -bf 2 -an -map_metadata -1 -movflags +faststart",
+      "ssimAllVsMaster": 0.928426,
+      "psnrAvgDbVsMaster": 31.942154
     }
   ]
 }

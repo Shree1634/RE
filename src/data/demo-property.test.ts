@@ -85,6 +85,13 @@ describe('demo-property & asset manifest integrity', () => {
     assertValidImageAsset(DEMO_BUILDING.overviewAsset);
     if (DEMO_BUILDING.introVideo) {
       expect(DEMO_BUILDING.introVideo.mutedByDefault).toBe(true);
+      expect(DEMO_BUILDING.introVideo.src).toBe('/assets/video/aurelia-residence-intro.mp4');
+      expect(DEMO_BUILDING.introVideo.width).toBe(1280);
+      expect(DEMO_BUILDING.introVideo.height).toBe(720);
+      expect(PUBLIC_ASSETS[`/public${DEMO_BUILDING.introVideo.src}`]).toBeDefined();
+      expect(
+        PUBLIC_ASSETS['/public/assets/video/aurelia-residence-intro-1080p-gop4.mp4'],
+      ).toBeUndefined();
       assertValidImageAsset(DEMO_BUILDING.introVideo.poster);
     }
   });

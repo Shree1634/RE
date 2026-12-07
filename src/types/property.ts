@@ -52,7 +52,6 @@ export type ImageAsset = {
 export type VideoAsset = {
   id: string;
   src: string;
-  scrubSrc?: string;
   mimeType?: 'video/mp4' | 'video/webm';
   width?: number;
   height?: number;
@@ -154,6 +153,8 @@ export type Building = {
 };
 
 export type ExplorationLevel = 'building' | 'floor' | 'apartment' | 'room';
+
+export type BuildingStage = 'entrance' | 'video' | 'selector';
 
 export type PresentationMode = 'immersive' | 'standard';
 

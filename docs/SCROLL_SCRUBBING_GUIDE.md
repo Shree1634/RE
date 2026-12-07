@@ -1,6 +1,9 @@
-# Reusable Scroll-Controlled Video Scrubbing Guide
+# Reusable Scroll-Controlled Video Scrubbing Guide (Historical M6.1 Reference)
 
-Engineering notes and integration reference for `useScrollScrubVideo` (`src/components/building/useScrollScrubVideo.ts`). Designed for image- or video-led product showcases that require deterministic, frame-accurate scroll control without scroll hijacking or third-party animation dependencies.
+> [!NOTE]
+> **Superseded in M6.4:** Aurelia Residence replaced sticky scroll-controlled video scrubbing (`useScrollScrubVideo.ts` and `<ScrollScrubInspector />`, removed from `src/`) with a three-stage tap-triggered linear entrance flow (`entrance` → `video` → `selector`). See [ADR-015](DECISION_LOG.md) for the active architecture. This guide is retained only as historical reference for reusable M6.1 scroll-scrubbing engineering patterns.
+
+Engineering notes and architectural reference from the M6.1 `useScrollScrubVideo` implementation (`src/components/building/useScrollScrubVideo.ts`). Designed for image- or video-led product showcases that require deterministic, frame-accurate scroll control without scroll hijacking or third-party animation dependencies.
 
 ---
 

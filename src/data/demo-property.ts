@@ -424,7 +424,7 @@ export const DEMO_BUILDING: Building = {
   name: 'Aurelia Residence',
   subtitle: 'Fictional Architectural Exploration Prototype',
   summary:
-    'Interactive image-led demonstration showing how prospective buyers can scroll into the aerial facade and step down into five floors, apartment cutaways, and room photography using local data and responsive imagery.',
+    'Interactive image-led demonstration inviting prospective buyers to tap through the gated entrance video into an aerial building selector, then step down into five floors, apartment cutaways, and room photography using local data and responsive imagery.',
   isDemo: true,
   demoNotice:
     'Fictional demo concept only. Supplied concept imagery, unit labels, and shared floor-plate templates are illustrative — no real property dimensions, floor-specific CAD plans, or availability are represented.',
@@ -433,12 +433,12 @@ export const DEMO_BUILDING: Building = {
   overviewAsset: BUILDING_OVERVIEW_ASSET,
   introVideo: {
     id: 'asset-building-intro-clip',
-    src: '/assets/video/aurelia-residence-intro-1080p-gop4.mp4',
+    src: '/assets/video/aurelia-residence-intro.mp4',
     mimeType: 'video/mp4',
-    width: 1920,
-    height: 1080,
+    width: 1280,
+    height: 720,
     poster: ENTRANCE_ASSET,
-    alt: 'Scroll-controlled architectural approach from gated entrance ascending to Aurelia Residence aerial view',
+    alt: 'Cinematic architectural approach ascending from the gated entrance to the Aurelia Residence aerial view',
     isPlaceholder: false,
     mutedByDefault: true,
   },

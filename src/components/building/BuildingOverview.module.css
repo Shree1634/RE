@@ -1,8 +1,6 @@
 .pageRoot,
 .standardPageRoot {
-  --intro-scroll-span: 250svh;
   --stage-aspect-ratio: 2752 / 1536;
-  overflow-anchor: none;
 }
 
 .pageRoot {
@@ -15,54 +13,33 @@
   color: var(--color-ink-primary);
 }
 
-.runwayCollapsed {
-  --intro-scroll-span: 0px;
-}
-
-/* Single unified sticky track: ::after provides vertical scroll runway when video scrubbing is active. */
-.desktopRunway,
-.standardRunway {
+.stageTrack,
+.standardStageTrack {
   position: relative;
   width: 100%;
   display: flex;
   flex-direction: column;
 }
 
-.desktopRunway {
+.stageTrack {
   background-color: var(--color-bg-obsidian);
-}
-
-.desktopRunway::after,
-.standardRunway::after {
-  content: '';
-  display: block;
-  flex: 0 0 auto;
-  height: var(--intro-scroll-span);
-  pointer-events: none;
-}
-
-.runwayCollapsed .desktopRunway::after,
-.runwayCollapsed .standardRunway::after {
-  display: none;
 }
 
 .showcaseStage {
-  position: sticky;
-  top: 0;
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100svh;
+  min-height: 100svh;
   flex: 0 0 auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-top: 4rem;
-  padding-bottom: 8rem;
+  padding-top: var(--header-h-mobile);
+  padding-bottom: 8.5rem;
   overflow: hidden;
   background-color: var(--color-bg-obsidian);
-}
-
-.runwayCollapsed .showcaseStage {
-  position: relative;
 }
 
 .immersiveStageSlot {
@@ -72,7 +49,7 @@
 }
 
 .stageFrameWrap {
-  --backdrop-h: calc(100svh - 12rem);
+  --backdrop-h: calc(100svh - 13.5rem);
   width: min(100%, calc(var(--backdrop-h) * var(--stage-aspect-ratio)));
   aspect-ratio: var(--stage-aspect-ratio);
   flex: 0 0 auto;
@@ -80,10 +57,9 @@
 }
 
 .standardWorkspaceGrid {
-  position: sticky;
-  top: var(--header-h-mobile);
+  position: static;
   width: 100%;
-  min-height: calc(100svh - var(--header-h-mobile));
+  min-height: 0;
   max-width: var(--container-max);
   margin: 0 auto;
   padding: var(--space-3) var(--space-4) var(--space-5);
@@ -93,17 +69,13 @@
   align-items: start;
 }
 
-.runwayCollapsed .standardWorkspaceGrid {
-  position: static;
-  min-height: 0;
-}
-
 .standardStageColumn,
 .standardPanelColumn {
   min-width: 0;
 }
 
 .standardStageFrameWrap {
+  position: relative;
   width: 100%;
 }
 
@@ -112,37 +84,149 @@
   height: 100%;
 }
 
-.posterUnderlay {
+.stageVideoFrame {
   position: absolute;
   inset: 0;
   z-index: 3;
-}
-
-.posterUnderlayHidden {
-  visibility: hidden;
   pointer-events: none;
 }
 
-.scrubVideo {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
+.introVideo {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  background-color: var(--color-bg-obsidian);
+  object-fit: cover;
+  object-position: center center;
+  background-color: transparent;
   display: block;
   pointer-events: none;
-  transition: opacity var(--duration-fast) var(--ease-standard);
+  transition: opacity 160ms var(--ease-standard);
 }
 
-.scrubVideoVisible {
+.introVideoVisible {
   opacity: 1;
 }
 
-.scrubVideoHidden {
+.introVideoHidden {
   opacity: 0;
-  visibility: hidden;
+}
+
+.entranceCanvasButton {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+  font-family: inherit;
+  color: var(--color-ink-inverse);
+}
+
+.entranceCanvasButton:focus-visible {
+  outline: none;
+}
+
+.entranceCanvasButton:focus-visible .entrancePill {
+  box-shadow: var(--shadow-focus-dark);
+  border-color: var(--color-ink-inverse);
+}
+
+.entranceCanvasButtonImmersive:focus-visible {
+  box-shadow: inset 0 0 0 2px rgba(250, 248, 245, 0.72);
+}
+
+.entranceCanvasButtonStandard:focus-visible {
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 2px rgba(250, 248, 245, 0.85);
+}
+
+.entrancePill {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(100% + 1.15rem);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-5);
+  border-radius: 999px;
+  border: 1px solid rgba(250, 248, 245, 0.28);
+  background-color: var(--color-glass-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+  color: var(--color-ink-inverse);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.entranceCanvasButtonStandard .entrancePill {
+  top: auto;
+  bottom: var(--space-3);
+}
+
+.entranceCanvasButton:hover .entrancePill {
+  background-color: rgba(15, 20, 26, 0.84);
+  border-color: rgba(250, 248, 245, 0.56);
+  transform: translateX(-50%) translateY(-1px);
+}
+
+.entrancePillDot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background-color: var(--color-ink-inverse);
+  opacity: 0.9;
+  flex: 0 0 auto;
+}
+
+.entrancePillArrow {
+  opacity: 0.85;
+  font-size: var(--text-xs);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .entrancePillDot {
+    animation: entrancePulse 2.6s ease-in-out infinite;
+  }
+
+  .selectorActiveOverlay {
+    animation: selectorSettle 260ms var(--ease-standard);
+  }
+}
+
+@keyframes entrancePulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes selectorSettle {
+  from {
+    opacity: 0.88;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .immersiveHudLayer {
@@ -178,31 +262,33 @@
 
 .stageHeading {
   margin: 0;
-  font-size: var(--text-xs);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  line-height: 1.2;
   color: var(--color-ink-inverse);
+  letter-spacing: -0.01em;
   white-space: nowrap;
-  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.stageHeading:focus,
-.stageHeading:focus-visible {
+.stageHeading:focus {
   outline: none;
-  box-shadow: none;
+}
+
+.stageHeading:focus-visible {
+  box-shadow: var(--shadow-focus-dark);
+  border-radius: var(--radius-sm);
 }
 
 .titleMeta {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding-left: var(--space-2);
-  border-left: 1px solid rgba(250, 248, 245, 0.24);
   font-size: var(--text-xs);
   font-weight: 500;
   color: rgba(250, 248, 245, 0.78);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bottomHudWrap {
@@ -223,6 +309,11 @@
   flex-direction: column-reverse;
 }
 
+.introDock .dockSecondaryButton,
+.introDock .dockButton {
+  border-color: transparent;
+}
+
 .introDock,
 .stageTwoDock {
   display: flex;
@@ -239,49 +330,6 @@
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
   pointer-events: auto;
   max-width: 100%;
-}
-
-.introDock {
-  border-radius: 18px;
-  padding: var(--space-2) var(--space-3);
-  gap: var(--space-3);
-}
-
-.introProgressGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 10.5rem;
-}
-
-.progressMetaRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.scrollCueText {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: rgba(250, 248, 245, 0.9);
-  white-space: nowrap;
-}
-
-.progressTrack {
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  background-color: rgba(250, 248, 245, 0.16);
-  overflow: hidden;
-}
-
-.progressFill {
-  width: 100%;
-  height: 100%;
-  background-color: var(--color-accent-track);
-  transform-origin: left center;
-  will-change: transform;
 }
 
 .primaryDockButton,
@@ -346,7 +394,7 @@
   align-items: center;
   justify-content: center;
   min-height: var(--touch-target-min);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   border-radius: 999px;
   border: 1px solid rgba(250, 248, 245, 0.18);
   background-color: transparent;
@@ -365,7 +413,6 @@
   color: var(--color-ink-inverse);
 }
 
-.slowLoadPill,
 .statusPill,
 .reducedMotionPill {
   margin: 0;
@@ -376,35 +423,24 @@
   text-align: center;
   pointer-events: auto;
   max-width: min(36rem, calc(100vw - var(--space-6)));
-}
-
-.slowLoadPill {
-  background-color: rgba(54, 41, 20, 0.9);
-  border: 1px solid rgba(199, 182, 147, 0.45);
-  color: #f9ebd2;
-}
-
-.statusPill,
-.reducedMotionPill {
   background-color: var(--color-glass-surface);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--color-glass-border);
-  color: rgba(250, 248, 245, 0.88);
+  color: rgba(250, 248, 245, 0.9);
 }
 
 .floorDrawer {
   width: min(56rem, calc(100vw - var(--space-4)));
-  max-height: calc(100svh - 15.5rem);
+  max-height: min(48svh, 24rem);
   overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--space-3);
   border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  background-color: rgba(15, 20, 26, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--color-glass-border);
-  background-color: var(--color-glass-elevated);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48);
   pointer-events: auto;
 }
 
@@ -418,13 +454,14 @@
 
 .drawerTitle {
   margin: 0;
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-ink-inverse);
 }
 
 .drawerSubtitle {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: var(--text-xs);
   color: rgba(250, 248, 245, 0.72);
 }
@@ -433,19 +470,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: var(--touch-target-min);
   min-height: var(--touch-target-min);
   padding: 0 var(--space-3);
   border-radius: 999px;
-  border: 1px solid var(--color-glass-border);
-  background: rgba(250, 248, 245, 0.08);
-  color: var(--color-ink-inverse);
+  border: 1px solid rgba(250, 248, 245, 0.22);
+  background-color: transparent;
+  color: rgba(250, 248, 245, 0.9);
   font-size: var(--text-xs);
   font-weight: 600;
-  flex-shrink: 0;
 }
 
 .drawerCloseButton:hover {
-  background: rgba(250, 248, 245, 0.16);
+  background-color: rgba(250, 248, 245, 0.14);
 }
 
 .floorTrayList {
@@ -464,31 +501,31 @@
 .floorCardButton {
   width: 100%;
   min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(250, 248, 245, 0.16);
+  background-color: rgba(250, 248, 245, 0.06);
+  color: var(--color-ink-inverse);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
   gap: 2px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid rgba(250, 248, 245, 0.14);
-  background-color: rgba(250, 248, 245, 0.06);
-  color: var(--color-ink-inverse);
   text-align: left;
   transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard);
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
 }
 
 .floorCardButton:hover,
 .floorCardButtonActive {
-  background-color: rgba(199, 115, 70, 0.24);
-  border-color: rgba(199, 115, 70, 0.85);
+  border-color: rgba(250, 248, 245, 0.45);
+  background-color: rgba(250, 248, 245, 0.15);
 }
 
 .floorCardButtonSelected {
-  background-color: rgba(199, 115, 70, 0.34);
-  border-color: var(--color-accent-track);
+  border-color: rgba(250, 248, 245, 0.65);
+  background-color: rgba(154, 114, 71, 0.28);
 }
 
 .floorCardHeader {
@@ -505,61 +542,43 @@
   color: var(--color-ink-inverse);
 }
 
-.floorShortLabel,
+.floorShortLabel {
+  color: var(--color-ink-inverse);
+}
+
 .floorFullLabel {
-  display: inline;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: rgba(250, 248, 245, 0.72);
 }
 
 .floorCardArrow {
-  font-size: var(--text-sm);
-  color: rgba(250, 248, 245, 0.8);
+  font-size: var(--text-xs);
+  color: rgba(250, 248, 245, 0.85);
 }
 
 .floorCardSubtitle {
-  width: 100%;
   font-size: var(--text-xs);
-  color: rgba(250, 248, 245, 0.72);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: rgba(250, 248, 245, 0.74);
 }
 
 .emptyDrawerCard {
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  border: 1px solid rgba(250, 248, 245, 0.16);
-  background: rgba(250, 248, 245, 0.05);
+  border: 1px dashed rgba(250, 248, 245, 0.25);
+  color: rgba(250, 248, 245, 0.88);
 }
 
 .emptyTitle {
-  margin: 0;
+  margin: 0 0 var(--space-1);
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-ink-inverse);
 }
 
 .emptyMessage {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: var(--text-xs);
-  color: rgba(250, 248, 245, 0.78);
-}
-
-.floatingScrubDock {
-  position: fixed;
-  top: 7.25rem;
-  left: var(--space-3);
-  right: var(--space-3);
-  z-index: 35;
-  max-height: 36svh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: var(--radius-md);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
-  pointer-events: auto;
-}
-
-.floatingScrubDock > section {
-  margin-top: 0;
+  color: rgba(250, 248, 245, 0.74);
 }
 
 .primaryDockButton:focus-visible,
@@ -571,7 +590,7 @@
   box-shadow: var(--shadow-focus-dark);
 }
 
-/* Standard Two-Column Panel Styles (M6.1 convention preserved verbatim). */
+/* Standard Two-Column Panel Styles */
 .panelSurface {
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
@@ -603,69 +622,39 @@
 
 .panelTitle {
   margin: 0;
-  font-size: var(--text-h1);
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-family: var(--font-sans);
+  font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+  line-height: 1.15;
   color: var(--color-ink-primary);
 }
 
 .panelTitle:focus {
   outline: none;
-  box-shadow: none;
 }
 
 .panelDescription {
   margin: 0;
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--color-ink-secondary);
-}
-
-.standardProgressTrackWrap {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.standardProgressMetaRow {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--color-ink-secondary);
-}
-
-.progressPct {
-  font-family: var(--font-mono);
-}
-
-.standardProgressTrack {
-  width: 100%;
-  height: 8px;
-  border-radius: 999px;
-  background-color: var(--color-bg-subtle);
-  border: 1px solid var(--color-border-subtle);
-  overflow: hidden;
-}
-
-.standardProgressFill {
-  width: 100%;
-  height: 100%;
-  background-color: var(--color-accent);
-  transform-origin: left center;
-  will-change: transform;
 }
 
 .standardStatusNotice {
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  background-color: #fff7eb;
-  border: 1px solid #b5894b;
-  color: #5c4114;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-ink-secondary);
   font-size: var(--text-xs);
-  font-weight: 500;
+  line-height: 1.45;
+}
+
+.demoFootnote {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--color-ink-muted);
 }
 
 .standardSkipIntroButton {
@@ -676,13 +665,20 @@
   border: 1px solid var(--color-accent);
   background-color: var(--color-accent);
   color: var(--color-ink-inverse);
+  font-family: inherit;
   font-size: var(--text-sm);
   font-weight: 600;
+  cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .standardSkipIntroButton:hover {
   background-color: var(--color-accent-hover);
+}
+
+.standardSkipIntroButton:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 
 .replayRow {
@@ -702,12 +698,6 @@
   width: 100%;
 }
 
-.replayHint {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-ink-muted);
-}
-
 .optInSection {
   display: flex;
   flex-direction: column;
@@ -722,6 +712,12 @@
   color: var(--color-ink-secondary);
 }
 
+@media (min-width: 640px) {
+  .floorTrayList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 960px) {
   .showcaseStage {
     padding-top: 0;
@@ -732,16 +728,19 @@
     --backdrop-h: 100svh;
   }
 
+  .entranceCanvasButtonImmersive .entrancePill {
+    top: auto;
+    bottom: clamp(5.25rem, 11vh, 6.75rem);
+  }
+
+  .entranceCanvasButtonStandard .entrancePill {
+    bottom: var(--space-5);
+  }
+
   .standardWorkspaceGrid {
-    top: var(--header-h-desktop);
-    min-height: calc(100svh - var(--header-h-desktop));
     padding: var(--space-4) var(--space-6) var(--space-6);
     grid-template-columns: minmax(0, 1fr) var(--panel-w-desktop);
     gap: var(--space-6);
-  }
-
-  .runwayCollapsed .standardWorkspaceGrid {
-    min-height: 0;
   }
 
   .standardStageFrameWrap {
@@ -759,52 +758,8 @@
     bottom: var(--space-4);
   }
 
-  .floorDrawer {
-    width: min(58rem, calc(100vw - var(--space-8)));
-    max-height: none;
-    overflow: visible;
-    padding: 10px var(--space-4);
-  }
-
-  .drawerHeader {
-    margin-bottom: var(--space-1);
-  }
-
-  .drawerSubtitle {
-    display: inline;
-    margin: 0 0 0 var(--space-2);
-  }
-
-  .drawerHeader > div {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-  }
-
   .floorTrayList {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-
-  .floorShortLabel {
-    display: inline;
-  }
-
-  .floorFullLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .floatingScrubDock {
-    top: 4.75rem;
-    left: var(--space-6);
-    right: auto;
-    width: min(23rem, calc(100vw - 3rem));
-    max-height: calc(100svh - 11rem);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -818,6 +773,10 @@
     min-height: var(--touch-target-min);
     padding: 0 var(--space-4);
   }
+
+  .floorTrayList {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 1280px) {
@@ -826,14 +785,21 @@
   }
 }
 
+@media (max-width: 959px) and (max-height: 500px) {
+  .entranceCanvasButtonImmersive .entrancePill {
+    top: auto;
+    bottom: var(--space-2);
+  }
+}
+
 @media (forced-colors: active) {
   .titlePill,
   .introDock,
   .stageTwoDock,
   .floorDrawer,
-  .slowLoadPill,
   .statusPill,
-  .reducedMotionPill {
+  .reducedMotionPill,
+  .entrancePill {
     border: 1px solid CanvasText;
     background-color: Canvas;
     color: CanvasText;
@@ -862,19 +828,23 @@
   .dockSecondaryButton:focus-visible,
   .drawerCloseButton:focus-visible,
   .floorCardButton:focus-visible,
-  .standardSkipIntroButton:focus-visible {
-    outline: 3px solid Highlight;
+  .standardSkipIntroButton:focus-visible,
+  .stageHeading:focus-visible,
+  .entranceCanvasButton:focus-visible .entrancePill {
+    outline: 2px solid Highlight;
     outline-offset: 2px;
     box-shadow: none;
   }
+}
 
-  .progressTrack,
-  .standardProgressTrack {
-    border: 1px solid CanvasText;
-  }
-
-  .progressFill,
-  .standardProgressFill {
-    background-color: Highlight;
+@media (prefers-reduced-motion: reduce) {
+  .introVideo,
+  .entrancePill,
+  .primaryDockButton,
+  .dockButton,
+  .dockSecondaryButton,
+  .floorCardButton,
+  .standardSkipIntroButton {
+    transition: none;
   }
 }

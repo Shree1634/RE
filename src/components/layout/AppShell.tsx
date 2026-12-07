@@ -13,7 +13,6 @@ type AppShellProps = {
   demoNotice: string;
   debugMode: boolean;
   presentationMode: PresentationMode;
-  preserveScrollOnSkip?: boolean;
   backAction?: BackActionConfig;
   onTogglePresentationMode: () => void;
   onToggleDebug?: () => void;
@@ -27,7 +26,6 @@ export function AppShell({
   demoNotice,
   debugMode,
   presentationMode,
-  preserveScrollOnSkip = false,
   backAction,
   onTogglePresentationMode,
   onToggleDebug,
@@ -99,7 +97,7 @@ export function AppShell({
   const handleSkipToMain = (event: React.MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     const mainEl = document.getElementById('main-content');
-    if (isShowcase || (preserveScrollOnSkip && window.scrollY > 0)) {
+    if (isShowcase) {
       mainEl?.focus({ preventScroll: true });
       return;
     }

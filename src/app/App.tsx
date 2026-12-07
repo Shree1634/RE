@@ -13,6 +13,7 @@ import {
 } from './exploration-state.ts';
 import type {
   Building,
+  BuildingStage,
   ExplorationLevel,
   ExplorationSelection,
   PresentationMode,
@@ -75,10 +76,8 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
   const [presentationMode, setPresentationMode] = useState<PresentationMode>(
     DEFAULT_PRESENTATION_MODE,
   );
-  const [buildingEntryMode, setBuildingEntryMode] = useState<'intro' | 'stage-two'>(
-    'intro',
-  );
-  const [cinematicOptIn, setCinematicOptIn] = useState(false);
+  const [buildingStage, setBuildingStage] = useState<BuildingStage>('entrance');
+  const [failedVideoSrc, setFailedVideoSrc] = useState<string | null>(null);
 
   const debugToolsAvailable = HOTSPOT_DEBUG_BUILD_ENABLED;
 
@@ -110,7 +109,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
     if (nextHash !== currentHash) {
       hasNavigatedRef.current = true;
       if (prevSelection.level !== 'building' && nextSelection.level === 'building') {
-        setBuildingEntryMode('stage-two');
+        setBuildingStage('selector');
       }
       setNavDirection(getNavDirection(prevSelection.level, nextSelection.level));
       setFocusShiftCount((count) => count + 1);
@@ -118,9 +117,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
       setSelection(nextSelection);
 
       if (typeof window !== 'undefined') {
-        if (nextSelection.level !== 'building') {
-          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-        }
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
         if (window.location.hash !== nextHash) {
           window.location.hash = nextHash;
         }
@@ -131,14 +128,6 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
   useEffect(() => {
     if (typeof window === 'undefined') {
       return;
-    }
-
-    if ('scrollRestoration' in window.history) {
-      try {
-        window.history.scrollRestoration = 'manual';
-      } catch {
-        // Ignore read-only environments.
-      }
     }
 
     // Normalize root/invalid initial hashes to #/building so history.back() returns deterministically.
@@ -167,7 +156,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
           prevSelection.level !== 'building' &&
           resolved.selection.level === 'building'
         ) {
-          setBuildingEntryMode('stage-two');
+          setBuildingStage('selector');
         }
         setNavDirection(
           getNavDirection(prevSelection.level, resolved.selection.level),
@@ -175,9 +164,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
         setFocusShiftCount((count) => count + 1);
         selectionRef.current = resolved.selection;
         setSelection(resolved.selection);
-        if (resolved.selection.level !== 'building') {
-          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-        }
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       }
     };
 
@@ -238,7 +225,6 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
       demoNotice={building.demoNotice}
       debugMode={activeDebugMode}
       presentationMode={presentationMode}
-      preserveScrollOnSkip={resolved.selection.level === 'building'}
       backAction={immersiveBackAction}
       onTogglePresentationMode={handleTogglePresentationMode}
       onToggleDebug={
@@ -268,14 +254,13 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
         {resolved.selection.level === 'building' ? (
           <BuildingOverview
             building={building}
+            stage={buildingStage}
+            failedVideoSrc={failedVideoSrc}
             debugMode={activeDebugMode}
             presentationMode={presentationMode}
             focusHeadingOnMount={shouldFocusHeading}
-            initialStage={buildingEntryMode}
-            initialReducedMotionOptIn={cinematicOptIn}
-            onOptInCinematic={() => setCinematicOptIn(true)}
-            onStageTwoEntered={() => setBuildingEntryMode('stage-two')}
-            onReplayIntro={() => setBuildingEntryMode('intro')}
+            onStageChange={setBuildingStage}
+            onVideoFailed={setFailedVideoSrc}
             onCloseDebug={handleCloseDebug}
             onSelectFloor={(floorId) => commitNavigation(selectFloor(floorId))}
           />

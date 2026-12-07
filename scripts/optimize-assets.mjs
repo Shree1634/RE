@@ -226,7 +226,7 @@ async function collectVideoManifest() {
   const derivPath = path.join(
     PUBLIC_ASSETS_DIR,
     'video',
-    'aurelia-residence-intro-1080p-gop4.mp4',
+    'aurelia-residence-intro.mp4',
   );
   const videos = [];
 
@@ -235,22 +235,22 @@ async function collectVideoManifest() {
     const derivBuf = await fs.readFile(derivPath);
     videos.push({
       id: 'asset-building-intro-clip',
-      role: 'building-intro-scroll-video',
+      role: 'building-intro-video',
       approvalStatus: 'illustrative-concept',
       originalPath: 'reference-assets/aurelia-residence/aurelia-residence-intro.mp4',
       originalSizeBytes: origBuf.byteLength,
       originalSha256: createHash('sha256').update(origBuf).digest('hex'),
-      durationSec: 7.833333,
+      durationSec: 7.833008,
       fps: 24,
-      width: 1920,
-      height: 1080,
-      derivativePath: '/assets/video/aurelia-residence-intro-1080p-gop4.mp4',
+      width: 1280,
+      height: 720,
+      derivativePath: '/assets/video/aurelia-residence-intro.mp4',
       derivativeSizeBytes: derivBuf.byteLength,
       derivativeSha256: createHash('sha256').update(derivBuf).digest('hex'),
       encodingSettings:
-        'ffmpeg 9.1 libx264 high yuv420p -crf 25 -preset slow -bf 0 -g 4 -keyint_min 4 -sc_threshold 0 -an -map_metadata -1 -movflags +faststart',
-      ssimAllVsMaster: 0.976968,
-      psnrAvgDbVsMaster: 38.715695,
+        'ffmpeg 9.1 libx264 high@4.0 yuv420p -vf scale=1280:720:flags=lanczos -crf 23 -preset slow -maxrate 2500k -bufsize 5000k -g 48 -keyint_min 24 -bf 2 -an -map_metadata -1 -movflags +faststart',
+      ssimAllVsMaster: 0.928426,
+      psnrAvgDbVsMaster: 31.942154,
     });
   } catch {
     // Video optional if not yet present locally.
