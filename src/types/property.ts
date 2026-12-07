@@ -155,6 +155,8 @@ export type Building = {
 
 export type ExplorationLevel = 'building' | 'floor' | 'apartment' | 'room';
 
+export type PresentationMode = 'immersive' | 'standard';
+
 export type ExplorationSelection = {
   level: ExplorationLevel;
   floorId: string | null;

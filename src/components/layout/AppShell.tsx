@@ -1,11 +1,21 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import type { PresentationMode } from '../../types/property.ts';
 import styles from './AppShell.module.css';
+
+type BackActionConfig = {
+  label: string;
+  ariaLabel: string;
+  onBack: () => void;
+};
 
 type AppShellProps = {
   buildingName: string;
   demoNotice: string;
   debugMode: boolean;
-  layoutVariant?: 'standard' | 'showcase';
+  presentationMode: PresentationMode;
+  preserveScrollOnSkip?: boolean;
+  backAction?: BackActionConfig;
+  onTogglePresentationMode: () => void;
   onToggleDebug?: () => void;
   onGoHome: () => void;
   navigationBar?: ReactNode;
@@ -16,26 +26,49 @@ export function AppShell({
   buildingName,
   demoNotice,
   debugMode,
-  layoutVariant = 'standard',
+  presentationMode,
+  preserveScrollOnSkip = false,
+  backAction,
+  onTogglePresentationMode,
   onToggleDebug,
   onGoHome,
   navigationBar,
   children,
 }: AppShellProps) {
-  const isShowcase = layoutVariant === 'showcase';
+  const isShowcase = presentationMode === 'immersive';
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const [modeAnnouncement, setModeAnnouncement] = useState('');
+  const prevModeRef = useRef(presentationMode);
   const noticeId = useId();
   const noticeTriggerRef = useRef<HTMLButtonElement>(null);
-
   const noticePopoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!noticeOpen) {
+    if (!isShowcase) {
+      setNoticeOpen(false);
+    }
+  }, [isShowcase]);
+
+  useEffect(() => {
+    if (prevModeRef.current === presentationMode) {
+      return;
+    }
+    prevModeRef.current = presentationMode;
+    setModeAnnouncement(
+      presentationMode === 'immersive'
+        ? 'Immersive view active.'
+        : 'Standard view active.',
+    );
+  }, [presentationMode]);
+
+  useEffect(() => {
+    if (!noticeOpen || !isShowcase) {
       return;
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.stopPropagation();
         setNoticeOpen(false);
         noticeTriggerRef.current?.focus();
       }
@@ -61,12 +94,12 @@ export function AppShell({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('pointerdown', handlePointerDown);
     };
-  }, [noticeOpen]);
+  }, [isShowcase, noticeOpen]);
 
   const handleSkipToMain = (event: React.MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     const mainEl = document.getElementById('main-content');
-    if (isShowcase && window.scrollY > 0) {
+    if (isShowcase || (preserveScrollOnSkip && window.scrollY > 0)) {
       mainEl?.focus({ preventScroll: true });
       return;
     }
@@ -80,22 +113,40 @@ export function AppShell({
         Skip to explorer content
       </a>
 
+      <p className="sr-only" aria-live="polite">
+        {modeAnnouncement}
+      </p>
+
       <header className={`${styles.header} ${isShowcase ? styles.headerShowcase : ''}`}>
         <div
           className={`${styles.headerInner} ${
             isShowcase ? styles.headerInnerShowcase : ''
           }`}
         >
-          <button
-            type="button"
-            className={`${styles.brandButton} ${
-              isShowcase ? styles.brandButtonShowcase : ''
-            }`}
-            onClick={onGoHome}
-            aria-label={`${buildingName} — return to Building Overview`}
-          >
-            <span className={styles.brandName}>{buildingName}</span>
-          </button>
+          {isShowcase && backAction ? (
+            <nav aria-label="Exploration navigation" className={styles.backNavWrap}>
+              <button
+                type="button"
+                className={`${styles.brandButton} ${styles.brandButtonShowcase}`}
+                onClick={backAction.onBack}
+                aria-label={backAction.ariaLabel}
+              >
+                <span aria-hidden="true">←</span>
+                <span className={styles.brandName}>{backAction.label}</span>
+              </button>
+            </nav>
+          ) : (
+            <button
+              type="button"
+              className={`${styles.brandButton} ${
+                isShowcase ? styles.brandButtonShowcase : ''
+              }`}
+              onClick={onGoHome}
+              aria-label={`${buildingName} — return to Building Overview`}
+            >
+              <span className={styles.brandName}>{buildingName}</span>
+            </button>
+          )}
 
           <div
             className={`${styles.headerMeta} ${
@@ -107,15 +158,55 @@ export function AppShell({
                 isShowcase ? styles.headerQualifierShowcase : ''
               }`}
             >
-              {isShowcase ? 'Illustrative Concept' : 'Fictional Prototype · Illustrative Data Only'}
+              {isShowcase
+                ? 'Illustrative Concept'
+                : 'Fictional Prototype · Illustrative Data Only'}
             </span>
             <span
               className={`${styles.demoBadge} ${
                 isShowcase ? styles.demoBadgeShowcase : ''
               }`}
             >
-              Demo Concept
+              <span>
+                Demo<span className={styles.demoSuffix}> Concept</span>
+              </span>
             </span>
+
+            <button
+              type="button"
+              className={`${styles.modeToggleButton} ${
+                isShowcase ? styles.modeToggleShowcase : ''
+              }`}
+              onClick={onTogglePresentationMode}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className={styles.modeToggleIcon}
+              >
+                {isShowcase ? (
+                  <>
+                    <rect x="2" y="2.5" width="7" height="11" rx="1.2" />
+                    <rect x="11" y="2.5" width="3" height="11" rx="1" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M2.5 5.5V2.5h3" />
+                    <path d="M13.5 5.5V2.5h-3" />
+                    <path d="M2.5 10.5v3h3" />
+                    <path d="M13.5 10.5v3h-3" />
+                  </>
+                )}
+              </svg>
+              <span>{isShowcase ? 'Standard View' : 'Immersive View'}</span>
+            </button>
           </div>
         </div>
       </header>

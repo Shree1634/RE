@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { createSvgViewBox, type Apartment, type ImageAsset, type Room } from '../../types/property.ts';
+import {
+  getImmersiveStageSizes,
+  STANDARD_STAGE_SIZES,
+} from '../../app/presentation-mode.ts';
+import {
+  createSvgViewBox,
+  type Apartment,
+  type ImageAsset,
+  type PresentationMode,
+  type Room,
+} from '../../types/property.ts';
 import { ExplorerLayout } from '../layout/ExplorerLayout.tsx';
 import layoutStyles from '../layout/ExplorerLayout.module.css';
 import { ImageStage } from '../media/ImageStage.tsx';
@@ -9,6 +19,7 @@ type RoomGalleryProps = {
   apartment: Apartment;
   room: Room;
   debugMode?: boolean;
+  presentationMode?: PresentationMode;
   focusHeadingOnMount?: boolean;
   onBackToApartment: () => void;
 };
@@ -17,9 +28,11 @@ export function RoomGallery({
   apartment,
   room,
   debugMode = false,
+  presentationMode = 'standard',
   focusHeadingOnMount = false,
   onBackToApartment,
 }: RoomGalleryProps) {
+  const isImmersive = presentationMode === 'immersive';
   const [selectedIndex, setSelectedIndex] = useState(0);
   const safeIndex =
     selectedIndex >= 0 && selectedIndex < room.gallery.length ? selectedIndex : 0;
@@ -36,6 +49,11 @@ export function RoomGallery({
     isPlaceholder: true,
   };
 
+  const stageAsset = activeAsset ?? fallbackEmptyAsset;
+  const stageSizes = isImmersive
+    ? getImmersiveStageSizes(stageAsset.width, stageAsset.height)
+    : STANDARD_STAGE_SIZES;
+
   const handleStep = (delta: number) => {
     if (room.gallery.length <= 1) {
       return;
@@ -44,6 +62,77 @@ export function RoomGallery({
       (safeIndex + delta + room.gallery.length) % room.gallery.length,
     );
   };
+
+  const stageMeta =
+    room.gallery.length > 0
+      ? `Frame ${safeIndex + 1} of ${room.gallery.length}${
+          activeAsset?.isPlaceholder ? ' · Demo Placeholder' : ''
+        }`
+      : 'Gallery pending';
+
+  const stageNotice =
+    activeAsset?.kind === 'panorama' ? (
+      <p className={layoutStyles.dockPillNotice} role="note">
+        360° equirectangular panorama asset detected (interactive panorama viewer deferred per ADR-007).
+      </p>
+    ) : null;
+
+  const immersiveDockControls =
+    room.gallery.length === 0 ? (
+      <button
+        type="button"
+        className={layoutStyles.dockSecondaryButton}
+        onClick={onBackToApartment}
+      >
+        ← Back to {apartment.label}
+      </button>
+    ) : room.gallery.length > 1 ? (
+      <>
+        <p className="sr-only" aria-live="polite">
+          Showing frame {safeIndex + 1} of {room.gallery.length}: {activeAsset?.alt}
+        </p>
+        <button
+          type="button"
+          className={layoutStyles.dockSecondaryButton}
+          aria-label="Previous gallery frame"
+          onClick={() => handleStep(-1)}
+        >
+          ← Prev
+        </button>
+
+        <div className={styles.immersiveFramesScroll}>
+          {room.gallery.map((asset, index) => {
+            const isSelected = index === safeIndex;
+            return (
+              <button
+                key={asset.id}
+                type="button"
+                aria-pressed={isSelected}
+                className={`${layoutStyles.dockSecondaryButton} ${styles.immersiveFramePill} ${
+                  isSelected ? layoutStyles.dockSecondaryButtonSelected : ''
+                }`}
+                onClick={() => setSelectedIndex(index)}
+              >
+                <span>Frame {index + 1}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          className={layoutStyles.dockSecondaryButton}
+          aria-label="Next gallery frame"
+          onClick={() => handleStep(1)}
+        >
+          Next →
+        </button>
+      </>
+    ) : (
+      <span className={styles.singleFrameBadge}>
+        Frame 1 of 1 · {activeAsset?.isPlaceholder ? 'Placeholder' : 'Still Image'}
+      </span>
+    );
 
   return (
     <ExplorerLayout
@@ -54,10 +143,15 @@ export function RoomGallery({
         'Room gallery placeholder view. Supplied interior stills replace these placeholders via local data.'
       }
       focusHeadingOnMount={focusHeadingOnMount}
+      presentationMode={presentationMode}
+      stageAspectRatio={`${stageAsset.width} / ${stageAsset.height}`}
+      stageMeta={stageMeta}
       badges={[
         apartment.label,
         `${room.gallery.length} ${room.gallery.length === 1 ? 'Asset' : 'Assets'}`,
       ]}
+      stageNotice={stageNotice}
+      immersiveDockControls={immersiveDockControls}
       stage={
         activeAsset ? (
           <ImageStage
@@ -65,12 +159,21 @@ export function RoomGallery({
             asset={activeAsset}
             loadingMode="eager"
             fetchPriority="high"
+            edgeToEdge={isImmersive}
+            variant={isImmersive ? 'dark' : 'default'}
+            sizes={stageSizes}
+            showStatusBadge={activeAsset.isPlaceholder || !isImmersive}
+            hideCaption={isImmersive}
             debugMode={debugMode}
           />
         ) : (
           <ImageStage
             asset={fallbackEmptyAsset}
+            edgeToEdge={isImmersive}
+            variant={isImmersive ? 'dark' : 'default'}
             debugMode={debugMode}
+            showStatusBadge={false}
+            hideCaption={isImmersive}
             showMetadataNote={false}
             emptyState={{
               title: `No gallery media for ${room.name} yet`,

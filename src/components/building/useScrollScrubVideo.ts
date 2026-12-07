@@ -57,6 +57,7 @@ export type UseScrollScrubVideoOptions = {
   };
   slowLoadThresholdMs?: number;
   enableDebugTelemetry?: boolean;
+  layoutKey?: string | number;
   onStageTwoEntered?: () => void;
   onReplayIntro?: () => void;
   onReducedMotionOptIn?: () => void;
@@ -142,6 +143,7 @@ export function useScrollScrubVideo({
   seek,
   slowLoadThresholdMs = DEFAULT_SLOW_VIDEO_THRESHOLD_MS,
   enableDebugTelemetry = false,
+  layoutKey,
   onStageTwoEntered,
   onReplayIntro,
   onReducedMotionOptIn,
@@ -197,6 +199,7 @@ export function useScrollScrubVideo({
   const latestTargetTimeRef = useRef<number>(0);
   const seekWatchdogRef = useRef<number | null>(null);
   const restoreLockUntilRef = useRef(0);
+  const initialStageOnMountRef = useRef(initialStage);
   const wasStageTwoReturnRef = useRef(initialStage === 'stage-two');
 
   useEffect(() => {
@@ -495,8 +498,9 @@ export function useScrollScrubVideo({
 
   // Manage mount scroll position cleanly: return-to-stage-two locks end of runway; fresh intro starts strictly at y=0.
   useLayoutEffect(() => {
+    const mountStage = initialStageOnMountRef.current;
     let mountRafId: number | null = null;
-    if (initialStage === 'stage-two' && shouldUseVideo) {
+    if (mountStage === 'stage-two' && shouldUseVideo) {
       wasStageTwoReturnRef.current = true;
       restoreLockUntilRef.current = Date.now() + 450;
       const syncToEnd = () => {
@@ -517,7 +521,7 @@ export function useScrollScrubVideo({
         });
       }
     } else if (
-      initialStage === 'intro' &&
+      mountStage === 'intro' &&
       shouldUseVideo &&
       typeof window !== 'undefined' &&
       window.scrollY > 0 &&
@@ -531,7 +535,7 @@ export function useScrollScrubVideo({
         window.cancelAnimationFrame(mountRafId);
       }
     };
-  }, [initialStage, measureRunway, shouldUseVideo]);
+  }, [measureRunway, shouldUseVideo]);
 
   const commitProgressUI = useCallback(
     (nextProgress: number) => {
@@ -718,6 +722,38 @@ export function useScrollScrubVideo({
     shouldUseVideo,
     stickyRef,
   ]);
+
+  const prevLayoutKeyRef = useRef<string | number | undefined>(layoutKey);
+
+  useLayoutEffect(() => {
+    if (prevLayoutKeyRef.current === layoutKey) {
+      return;
+    }
+    prevLayoutKeyRef.current = layoutKey;
+
+    if (!shouldUseVideo || typeof window === 'undefined') {
+      return;
+    }
+
+    clearAsyncSchedulers();
+    const { startY, scrollSpan } = measureRunway();
+    if (scrollSpan > 0 && typeof window.scrollTo === 'function') {
+      if (isStageTwoRef.current) {
+        wasStageTwoReturnRef.current = true;
+        restoreLockUntilRef.current = Date.now() + 250;
+        window.scrollTo({
+          top: startY + scrollSpan,
+          behavior: 'instant' as ScrollBehavior,
+        });
+      } else {
+        window.scrollTo({
+          top: startY + clamp01(progressRef.current) * scrollSpan,
+          behavior: 'instant' as ScrollBehavior,
+        });
+      }
+    }
+    emitTelemetry();
+  }, [clearAsyncSchedulers, emitTelemetry, layoutKey, measureRunway, shouldUseVideo]);
 
   // Release decoder memory and cancel pending fetches only when <video> detaches on unmount, error, or reduced-motion collapse.
   // Capturing videoRef.current during setup ensures React 19 ref detachment (before passive effect cleanups) does not skip release.

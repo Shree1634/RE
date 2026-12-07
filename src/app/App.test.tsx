@@ -163,15 +163,28 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
       'true',
     );
 
-    // Breadcrumb Back to Apartment preserves Apartment 01
-    const nav = screen.getByRole('navigation', { name: 'Exploration path' });
+    // Compact immersive Back navigation returns from Room -> Apartment
+    const immersiveNav = screen.getByRole('navigation', {
+      name: 'Exploration navigation',
+    });
     await user.click(
-      within(nav).getByRole('button', { name: /Back to Floor 01 · Unit 01/i }),
+      within(immersiveNav).getByRole('button', { name: /Back to Unit 01/i }),
     );
     expect(window.location.hash).toBe('#/floor/floor-01/apartment/apt-f01-a01');
 
-    // Breadcrumb return to Building restores Stage Two directly (does not restart Stage One intro)
-    await user.click(within(nav).getByRole('button', { name: 'Aurelia Residence' }));
+    // Compact Back navigation returns from Apartment -> Floor -> Building Stage Two directly
+    await user.click(
+      within(
+        screen.getByRole('navigation', { name: 'Exploration navigation' }),
+      ).getByRole('button', { name: /Back to Floor 01/i }),
+    );
+    expect(window.location.hash).toBe('#/floor/floor-01');
+
+    await user.click(
+      within(
+        screen.getByRole('navigation', { name: 'Exploration navigation' }),
+      ).getByRole('button', { name: /Back to Building/i }),
+    );
     expect(window.location.hash).toBe('#/building');
     expect(
       screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
@@ -303,6 +316,39 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     const svgHotspot2 = within(floorHotspots).getByRole('button', {
       name: /Floor 01 · Unit 02/i,
     });
+    // Verify Browse Units drawer focus sync in immersive mode, Escape focus restore, AND Standard View sidebar sync + Hotspot Debug
+    const browseUnitsBtn = screen.getByRole('button', {
+      name: /Browse Units \(2\)/i,
+    });
+    await user.click(browseUnitsBtn);
+    const unitDrawer = screen.getByRole('region', { name: /Units on Floor 01/i });
+    expect(
+      Boolean(
+        browseUnitsBtn.compareDocumentPosition(unitDrawer) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+
+    const drawerUnit2 = within(unitDrawer).getByRole('button', {
+      name: /Floor 01 · Unit 02/i,
+    });
+    act(() => {
+      drawerUnit2.focus();
+    });
+    expect(svgHotspot2).toHaveAttribute('data-active', 'true');
+
+    await user.keyboard('{Escape}');
+    expect(browseUnitsBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(browseUnitsBtn).toHaveFocus();
+
+    // Switch to Standard View -> permanent sidebar list and Breadcrumbs appear, toggle retains focus
+    const modeToggle = screen.getByRole('button', { name: 'Standard View' });
+    await user.click(modeToggle);
+    expect(screen.getByRole('button', { name: 'Immersive View' })).toHaveFocus();
+    expect(
+      screen.getByRole('navigation', { name: 'Exploration path' }),
+    ).toBeInTheDocument();
+
     const listButton2 = within(screen.getByRole('main'))
       .getAllByRole('button', { name: /Floor 01 · Unit 02/i })
       .find((el) => el.tagName === 'BUTTON');
@@ -429,8 +475,8 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
       screen.getByRole('button', { name: /Level 01 — Atrium Wing Residential Plate/i }),
     );
     expect(window.location.hash).toBe('#/floor/floor-01');
-    const nav = screen.getByRole('navigation', { name: 'Exploration path' });
-    await user.click(within(nav).getByRole('button', { name: 'Aurelia Residence' }));
+    const nav = screen.getByRole('navigation', { name: 'Exploration navigation' });
+    await user.click(within(nav).getByRole('button', { name: /Back to Building/i }));
     expect(
       screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
@@ -568,11 +614,17 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
     await user.click(
       screen.getByRole('button', { name: /Level 01 — Atrium Wing Residential Plate/i }),
     );
+    await user.click(
+      screen.getByRole('button', { name: /Browse Units \(2\)/i }),
+    );
     const listApt1 = within(screen.getByRole('main'))
       .getAllByRole('button', { name: /Floor 01 · Unit 01/i })
       .find((el) => el.tagName === 'BUTTON');
     await user.click(listApt1!);
 
+    await user.click(
+      screen.getByRole('button', { name: /Browse Rooms \(3\)/i }),
+    );
     const listStudy = within(screen.getByRole('main'))
       .getAllByRole('button', { name: /Secondary Suite \/ Gallery Pending/i })
       .find((el) => el.tagName === 'BUTTON');
@@ -648,5 +700,83 @@ describe('App M6 cinematic intro, 5-floor exploration, SVG hotspots & navigation
       floor3Card.focus();
     });
     expect(floor3Svg).toHaveAttribute('data-active', 'true');
+  });
+
+  it('toggles shared presentationMode across all levels without resetting Stage Two, gallery frames, or button focus, and preserves non-16:9 aspect ratios', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Defaults to immersive mode on Building
+    const toStandard = screen.getByRole('button', { name: 'Standard View' });
+    await user.click(
+      screen.getByRole('button', { name: /Skip Intro — Select Floor/i }),
+    );
+
+    // Toggle Immersive -> Standard at Building Stage Two: stays at Stage Two, keeps toggle focus, reveals permanent floor sidebar
+    await user.click(toStandard);
+    const toImmersive = screen.getByRole('button', { name: 'Immersive View' });
+    expect(toImmersive).toHaveFocus();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Level 05 — Penthouse Balcony Plate/i }),
+    ).toBeInTheDocument();
+
+    // Navigate Standard Floor -> Apartment (Wing Residence 1600x1000) -> toggles back to Immersive cleanly
+    await user.click(
+      screen.getByRole('button', { name: /Level 01 — Atrium Wing Residential Plate/i }),
+    );
+    expect(
+      screen.getByRole('navigation', { name: 'Exploration path' }),
+    ).toBeInTheDocument();
+
+    const wingBtn = within(screen.getByRole('main'))
+      .getAllByRole('button', { name: /Floor 01 · Unit 02 \(Placeholder Wing\)/i })
+      .find((el) => el.tagName === 'BUTTON');
+    await user.click(wingBtn!);
+
+    await user.click(screen.getByRole('button', { name: 'Immersive View' }));
+    const aptSection = screen.getByRole('region', {
+      name: 'Floor 01 · Unit 02 (Placeholder Wing)',
+    });
+    expect(aptSection).toHaveStyle('--stage-aspect-ratio: 1600 / 1000');
+    expect(screen.getByText('Demo Placeholder')).toBeInTheDocument();
+
+    // Toggling back to Building preserves Stage Two across Standard <-> Immersive switches even after natural scroll
+    await user.click(
+      screen.getByRole('button', { name: /Back to Floor 01/i }),
+    );
+    await user.click(screen.getByRole('button', { name: /Browse Units \(2\)/i }));
+    const unit1DrawerBtn = within(
+      screen.getByRole('region', { name: /Units on Floor 01/i }),
+    ).getByRole('button', { name: /Floor 01 · Unit 01/i });
+    await user.click(unit1DrawerBtn);
+
+    await user.click(screen.getByRole('button', { name: /Browse Rooms \(3\)/i }));
+    await user.click(
+      within(
+        screen.getByRole('region', { name: /Rooms in Floor 01 · Unit 01/i }),
+      ).getByRole('button', { name: /Living & Dining Area/i }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Next gallery frame' }));
+    expect(screen.getByRole('button', { name: /Frame 2/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(
+      screen.getByRole('region', { name: 'Living & Dining Area' }),
+    ).toHaveStyle('--stage-aspect-ratio: 1600 / 1000');
+
+    // Toggle Immersive -> Standard on Room Gallery: Frame 2 stays active, Breadcrumbs appear, toggle button retains focus
+    await user.click(screen.getByRole('button', { name: 'Standard View' }));
+    expect(screen.getByRole('button', { name: 'Immersive View' })).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: /Frame 2 · Still Image/i }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('navigation', { name: 'Exploration path' }),
+    ).toBeInTheDocument();
   });
 });

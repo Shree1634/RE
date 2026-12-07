@@ -12,6 +12,7 @@ type ImageStageProps = {
   allowRetry?: boolean;
   edgeToEdge?: boolean;
   variant?: 'default' | 'dark';
+  sizes?: string;
   overlay?: ReactNode;
   mediaLayer?: ReactNode;
   showStatusBadge?: boolean;
@@ -33,6 +34,7 @@ type InnerMediaProps = {
   fetchPriority: 'high' | 'auto' | 'low';
   progressiveHeroReveal: boolean;
   allowRetry: boolean;
+  sizesOverride?: string;
   showAssetKey: boolean;
   onStatusChange: (status: StageLoadState) => void;
   onMetricsChange?: (metrics: ImageMetrics | null) => void;
@@ -47,6 +49,7 @@ function ImageStageMedia({
   fetchPriority,
   progressiveHeroReveal,
   allowRetry,
+  sizesOverride,
   showAssetKey,
   onStatusChange,
   onMetricsChange,
@@ -195,7 +198,7 @@ function ImageStageMedia({
       className={`${styles.image} ${hideWhileLoading ? styles.imageHidden : ''}`}
       src={asset.src}
       srcSet={asset.srcSet}
-      sizes={asset.sizes}
+      sizes={sizesOverride ?? asset.sizes}
       alt={asset.alt}
       width={asset.width}
       height={asset.height}
@@ -232,7 +235,7 @@ function ImageStageMedia({
               key={source.type}
               type={source.type}
               srcSet={source.srcSet}
-              sizes={source.sizes ?? asset.sizes}
+              sizes={sizesOverride ?? source.sizes ?? asset.sizes}
             />
           ))}
           {imgElement}
@@ -252,6 +255,7 @@ export function ImageStage({
   allowRetry = true,
   edgeToEdge = false,
   variant = 'default',
+  sizes: sizesOverride,
   overlay,
   mediaLayer,
   showStatusBadge = true,
@@ -347,6 +351,7 @@ export function ImageStage({
                 fetchPriority={fetchPriority}
                 progressiveHeroReveal={progressiveHeroReveal}
                 allowRetry={allowRetry}
+                sizesOverride={sizesOverride}
                 showAssetKey={showAssetKey}
                 onStatusChange={setMediaStatus}
                 onMetricsChange={onImageMetrics}

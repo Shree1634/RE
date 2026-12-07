@@ -125,6 +125,24 @@
   overflow: hidden;
 }
 
+.stageDark .loadingState {
+  background-color: var(--color-bg-stage-dark);
+  color: rgba(250, 248, 245, 0.82);
+}
+
+.stageDark .loadingState .slowLoadNote {
+  color: rgba(250, 248, 245, 0.7);
+}
+
+.stageDark .loadingState::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(250, 248, 245, 0.08) 50%,
+    transparent 100%
+  );
+}
+
 .loadingState::after {
   content: '';
   position: absolute;

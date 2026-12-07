@@ -26,6 +26,8 @@ type InteractiveHotspotStageProps = {
   showStatusBadge?: boolean;
   hideCaption?: boolean;
   edgeToEdge?: boolean;
+  variant?: 'default' | 'dark';
+  sizes?: string;
   debugPlacement?: 'inline' | 'floating';
   emptyState?: {
     title: string;
@@ -53,6 +55,8 @@ export function InteractiveHotspotStage({
   showStatusBadge = true,
   hideCaption = false,
   edgeToEdge = false,
+  variant = 'default',
+  sizes,
   debugPlacement = 'inline',
   emptyState = null,
   onActiveChange,
@@ -88,6 +92,8 @@ export function InteractiveHotspotStage({
         showStatusBadge={showStatusBadge}
         hideCaption={hideCaption}
         edgeToEdge={edgeToEdge}
+        variant={variant}
+        sizes={sizes}
         debugMode={debugMode}
         emptyState={emptyState}
         onImageMetrics={setImageMetrics}

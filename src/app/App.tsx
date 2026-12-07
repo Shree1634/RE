@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEMO_BUILDING } from '../data/demo-property.ts';
+import { DEFAULT_PRESENTATION_MODE } from './presentation-mode.ts';
 import {
   INITIAL_SELECTION,
   navigateBack,
@@ -14,6 +15,7 @@ import type {
   Building,
   ExplorationLevel,
   ExplorationSelection,
+  PresentationMode,
 } from '../types/property.ts';
 import {
   HOTSPOT_DEBUG_BUILD_ENABLED,
@@ -54,6 +56,14 @@ function getNavDirection(
   return 'forward';
 }
 
+function getShortUnitLabel(label: string): string {
+  const unitMatch = label.match(/Unit\s+\d+/i);
+  if (unitMatch) {
+    return unitMatch[0];
+  }
+  return label.replace(/\s*\([^)]*\)$/, '').trim() || 'Apartment';
+}
+
 export function App({ building = DEMO_BUILDING }: AppProps) {
   const [selection, setSelection] = useState<ExplorationSelection>(() => {
     if (typeof window === 'undefined') {
@@ -62,6 +72,9 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
     return resolveHashToExploration(window.location.hash, building).selection;
   });
 
+  const [presentationMode, setPresentationMode] = useState<PresentationMode>(
+    DEFAULT_PRESENTATION_MODE,
+  );
   const [buildingEntryMode, setBuildingEntryMode] = useState<'intro' | 'stage-two'>(
     'intro',
   );
@@ -85,7 +98,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
     selectionRef.current = selection;
   }, [selection]);
 
-  // Avoid yanking keyboard focus on initial page load; move focus only after interactive view switches.
+  // Avoid yanking keyboard focus on initial page load; move focus only after interactive route switches.
   const hasNavigatedRef = useRef(false);
   const [focusShiftCount, setFocusShiftCount] = useState(0);
 
@@ -176,17 +189,64 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
   const shouldFocusHeading = hasNavigatedRef.current && focusShiftCount > 0;
   const viewKey = serializeSelectionToHash(resolved.selection);
 
+  const handleTogglePresentationMode = useCallback(() => {
+    setPresentationMode((prev) =>
+      prev === 'immersive' ? 'standard' : 'immersive',
+    );
+  }, []);
+
+  const handleCloseDebug = debugToolsAvailable
+    ? () => setDebugMode(false)
+    : undefined;
+
+  const immersiveBackAction = (() => {
+    if (resolved.selection.level === 'floor') {
+      return {
+        label: 'Back to Building',
+        ariaLabel: `Back to Building — ${building.name}`,
+        onBack: () => commitNavigation(INITIAL_SELECTION),
+      };
+    }
+    if (resolved.selection.level === 'apartment' && resolved.floor) {
+      return {
+        label: `Back to ${resolved.floor.shortLabel}`,
+        ariaLabel: `Back to ${resolved.floor.shortLabel}`,
+        onBack: () => commitNavigation(selectFloor(resolved.floor!.id)),
+      };
+    }
+    if (
+      resolved.selection.level === 'room' &&
+      resolved.floor &&
+      resolved.apartment
+    ) {
+      const shortUnit = getShortUnitLabel(resolved.apartment.label);
+      return {
+        label: `Back to ${shortUnit}`,
+        ariaLabel: `Back to ${shortUnit} — ${resolved.apartment.label}`,
+        onBack: () =>
+          commitNavigation(
+            selectApartment(resolved.floor!.id, resolved.apartment!.id),
+          ),
+      };
+    }
+    return undefined;
+  })();
+
   return (
     <AppShell
       buildingName={building.name}
       demoNotice={building.demoNotice}
       debugMode={activeDebugMode}
-      layoutVariant={resolved.selection.level === 'building' ? 'showcase' : 'standard'}
+      presentationMode={presentationMode}
+      preserveScrollOnSkip={resolved.selection.level === 'building'}
+      backAction={immersiveBackAction}
+      onTogglePresentationMode={handleTogglePresentationMode}
       onToggleDebug={
         debugToolsAvailable ? () => setDebugMode((prev) => !prev) : undefined
       }
       onGoHome={() => commitNavigation(INITIAL_SELECTION)}
       navigationBar={
+        presentationMode === 'standard' &&
         resolved.selection.level !== 'building' ? (
           <Breadcrumbs
             building={building}
@@ -209,14 +269,14 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
           <BuildingOverview
             building={building}
             debugMode={activeDebugMode}
+            presentationMode={presentationMode}
             focusHeadingOnMount={shouldFocusHeading}
             initialStage={buildingEntryMode}
             initialReducedMotionOptIn={cinematicOptIn}
             onOptInCinematic={() => setCinematicOptIn(true)}
+            onStageTwoEntered={() => setBuildingEntryMode('stage-two')}
             onReplayIntro={() => setBuildingEntryMode('intro')}
-            onCloseDebug={
-              debugToolsAvailable ? () => setDebugMode(false) : undefined
-            }
+            onCloseDebug={handleCloseDebug}
             onSelectFloor={(floorId) => commitNavigation(selectFloor(floorId))}
           />
         ) : null}
@@ -225,11 +285,13 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
           <FloorViewer
             floor={resolved.floor}
             debugMode={activeDebugMode}
+            presentationMode={presentationMode}
             focusHeadingOnMount={shouldFocusHeading}
             onSelectApartment={(apartmentId) =>
               commitNavigation(selectApartment(resolved.floor!.id, apartmentId))
             }
             onBackToBuilding={() => commitNavigation(INITIAL_SELECTION)}
+            onCloseDebug={handleCloseDebug}
           />
         ) : null}
 
@@ -240,6 +302,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
             floor={resolved.floor}
             apartment={resolved.apartment}
             debugMode={activeDebugMode}
+            presentationMode={presentationMode}
             focusHeadingOnMount={shouldFocusHeading}
             onSelectRoom={(roomId) =>
               commitNavigation(
@@ -247,6 +310,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
               )
             }
             onBackToFloor={() => commitNavigation(selectFloor(resolved.floor!.id))}
+            onCloseDebug={handleCloseDebug}
           />
         ) : null}
 
@@ -259,6 +323,7 @@ export function App({ building = DEMO_BUILDING }: AppProps) {
             apartment={resolved.apartment}
             room={resolved.room}
             debugMode={activeDebugMode}
+            presentationMode={presentationMode}
             focusHeadingOnMount={shouldFocusHeading}
             onBackToApartment={() =>
               commitNavigation(
