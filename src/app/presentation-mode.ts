@@ -8,6 +8,9 @@ export const STANDARD_STAGE_SIZES =
 export const BUILDING_IMMERSIVE_STAGE_SIZES =
   '(min-aspect-ratio: 43/24) calc(100svh * 2752 / 1536), 100vw';
 
+export const BUILDING_PORTRAIT_IMMERSIVE_STAGE_SIZES =
+  '(max-aspect-ratio: 9/16) 100vw, calc(100svh * 9 / 16)';
+
 /**
  * Generates an accurate `sizes` attribute matching `ExplorerLayout`'s immersive stage box
  * without distorting assets whose natural aspect ratio differs from 16:9 / 43:24.

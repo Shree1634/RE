@@ -42,6 +42,11 @@
   background-color: var(--color-bg-obsidian);
 }
 
+.pageRootPortrait .showcaseStage {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 .immersiveStageSlot {
   width: 100%;
   display: flex;
@@ -54,6 +59,11 @@
   aspect-ratio: var(--stage-aspect-ratio);
   flex: 0 0 auto;
   position: relative;
+}
+
+.pageRootPortrait .stageFrameWrap {
+  --backdrop-h: 100svh;
+  width: min(100vw, calc(var(--backdrop-h) * var(--stage-aspect-ratio)));
 }
 
 .standardWorkspaceGrid {
@@ -77,6 +87,11 @@
 .standardStageFrameWrap {
   position: relative;
   width: 100%;
+}
+
+.standardPageRootPortrait .standardStageFrameWrap {
+  width: min(100%, calc((100svh - 140px) * var(--stage-aspect-ratio)));
+  margin-inline: auto;
 }
 
 .stageIdentityWrap {
@@ -108,6 +123,11 @@
 
 .introVideoHidden {
   opacity: 0;
+}
+
+.introVideoExiting {
+  opacity: 0;
+  transition: opacity 200ms var(--ease-standard);
 }
 
 .entranceCanvasButton {
@@ -174,6 +194,11 @@
 .entranceCanvasButtonStandard .entrancePill {
   top: auto;
   bottom: var(--space-3);
+}
+
+.pageRootPortrait .entranceCanvasButtonImmersive .entrancePill {
+  top: auto;
+  bottom: clamp(4.75rem, 13.5%, 6.25rem);
 }
 
 .entranceCanvasButton:hover .entrancePill {
@@ -322,7 +347,7 @@
   justify-content: center;
   gap: var(--space-2);
   padding: 6px;
-  border-radius: 999px;
+  border-radius: 1.5rem;
   background-color: var(--color-glass-surface);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -330,6 +355,13 @@
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
   pointer-events: auto;
   max-width: 100%;
+}
+
+@media (min-width: 540px) {
+  .introDock,
+  .stageTwoDock {
+    border-radius: 999px;
+  }
 }
 
 .primaryDockButton,

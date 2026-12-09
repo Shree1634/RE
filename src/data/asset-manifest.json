@@ -686,6 +686,214 @@
           "quality": 62
         }
       ]
+    },
+    {
+      "id": "asset-building-intro-poster-mobile",
+      "role": "intro-video-poster",
+      "deliveryPriority": "lazy-on-demand",
+      "approvalStatus": "illustrative-concept",
+      "isPlaceholder": false,
+      "isIllustrative": true,
+      "sourceKind": "ai-concept-render",
+      "hotspotGeometryBasis": "none",
+      "parentEntities": [
+        {
+          "entityType": "building",
+          "entityId": "aurelia-demo-residence"
+        }
+      ],
+      "provenanceNotes": "Portrait 9:16 mobile entrance composite derived from entrance-gate.png (0.698x centered elevation matched to 1080x1920 mobile video frame 0); illustrative concept.",
+      "originalPath": "reference-assets/aurelia-residence/entrance-gate-mobile.png",
+      "originalFilename": "entrance-gate-mobile.png",
+      "originalMimeType": "image/png",
+      "originalWidth": 1080,
+      "originalHeight": 1920,
+      "aspectRatio": "9:16",
+      "aspectNumeric": 0.5625,
+      "svgViewBox": "0 0 1080 1920",
+      "originalSizeBytes": 3081996,
+      "originalSha256": "1d5470a6453f25368effc30d47df386b344deddd4f4f14fd0ed2821586038b94",
+      "cropPreserved": true,
+      "alphaStripped": true,
+      "defaultSrc": "/assets/building/building-demo-intro-poster-mobile-720w.webp",
+      "derivatives": [
+        {
+          "format": "webp",
+          "width": 540,
+          "height": 960,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-intro-poster-mobile-540w.webp",
+          "sizeBytes": 55862,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 540,
+          "height": 960,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-intro-poster-mobile-540w.avif",
+          "sizeBytes": 43042,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 720,
+          "height": 1280,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-intro-poster-mobile-720w.webp",
+          "sizeBytes": 87582,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 720,
+          "height": 1280,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-intro-poster-mobile-720w.avif",
+          "sizeBytes": 66882,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 900,
+          "height": 1600,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-intro-poster-mobile-900w.webp",
+          "sizeBytes": 126506,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 900,
+          "height": 1600,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-intro-poster-mobile-900w.avif",
+          "sizeBytes": 95887,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1080,
+          "height": 1920,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-intro-poster-mobile-1080w.webp",
+          "sizeBytes": 174718,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1080,
+          "height": 1920,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-intro-poster-mobile-1080w.avif",
+          "sizeBytes": 132015,
+          "quality": 62
+        }
+      ]
+    },
+    {
+      "id": "asset-building-demo-overview-mobile",
+      "role": "building-overview",
+      "deliveryPriority": "lazy-on-demand",
+      "approvalStatus": "illustrative-concept",
+      "isPlaceholder": false,
+      "isIllustrative": true,
+      "sourceKind": "ai-concept-render",
+      "hotspotGeometryBasis": "none",
+      "parentEntities": [
+        {
+          "entityType": "building",
+          "entityId": "aurelia-demo-residence"
+        }
+      ],
+      "provenanceNotes": "Portrait 9:16 mobile building selector composite derived from approved building-aerial.png (0.698x centered elevation matched to 1080x1920 mobile video final frame 142); floor hotspots mathematically projected from 2752x1536 coordinates.",
+      "originalPath": "reference-assets/aurelia-residence/building-aerial-mobile.png",
+      "originalFilename": "building-aerial-mobile.png",
+      "originalMimeType": "image/png",
+      "originalWidth": 1080,
+      "originalHeight": 1920,
+      "aspectRatio": "9:16",
+      "aspectNumeric": 0.5625,
+      "svgViewBox": "0 0 1080 1920",
+      "originalSizeBytes": 4749761,
+      "originalSha256": "53539cbac239f6e418c01ac6ee91298e4f32a45e82593940e44bb7c453508f1d",
+      "cropPreserved": true,
+      "alphaStripped": true,
+      "defaultSrc": "/assets/building/building-demo-overview-mobile-720w.webp",
+      "derivatives": [
+        {
+          "format": "webp",
+          "width": 540,
+          "height": 960,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-overview-mobile-540w.webp",
+          "sizeBytes": 113764,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 540,
+          "height": 960,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-overview-mobile-540w.avif",
+          "sizeBytes": 79094,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 720,
+          "height": 1280,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-overview-mobile-720w.webp",
+          "sizeBytes": 192328,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 720,
+          "height": 1280,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-overview-mobile-720w.avif",
+          "sizeBytes": 130063,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 900,
+          "height": 1600,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-overview-mobile-900w.webp",
+          "sizeBytes": 286466,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 900,
+          "height": 1600,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-overview-mobile-900w.avif",
+          "sizeBytes": 187054,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "width": 1080,
+          "height": 1920,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-overview-mobile-1080w.webp",
+          "sizeBytes": 392012,
+          "quality": 82
+        },
+        {
+          "format": "avif",
+          "width": 1080,
+          "height": 1920,
+          "aspectRatio": "9:16",
+          "path": "/assets/building/building-demo-overview-mobile-1080w.avif",
+          "sizeBytes": 257159,
+          "quality": 62
+        }
+      ]
     }
   ],
   "videos": [
@@ -706,6 +914,24 @@
       "encodingSettings": "ffmpeg 9.1 libx264 high@4.0 yuv420p -vf scale=1280:720:flags=lanczos -crf 23 -preset slow -maxrate 2500k -bufsize 5000k -g 48 -keyint_min 24 -bf 2 -an -map_metadata -1 -movflags +faststart",
       "ssimAllVsMaster": 0.928426,
       "psnrAvgDbVsMaster": 31.942154
+    },
+    {
+      "id": "asset-building-intro-clip-mobile",
+      "role": "building-intro-video-mobile",
+      "approvalStatus": "illustrative-concept",
+      "originalPath": "reference-assets/aurelia-residence/aurelia-residence-intro-mobile.mp4",
+      "originalSizeBytes": 10486955,
+      "originalSha256": "e125cb369da9531a4971ba72381c9faeb54a6128ffaacb811552372137959d64",
+      "durationSec": 5.958333,
+      "fps": 24,
+      "width": 1080,
+      "height": 1920,
+      "derivativePath": "/assets/video/aurelia-residence-intro-mobile.mp4",
+      "derivativeSizeBytes": 2752687,
+      "derivativeSha256": "184d95a3b66184a15deaecec9221bbf56e3fea632c8760e1dac3101c83f8f18d",
+      "encodingSettings": "ffmpeg 9.1 libx264 high@4.0 yuv420p 1080x1920 -crf 25 -preset slow -maxrate 3500k -bufsize 7000k -g 48 -keyint_min 24 -bf 2 -an -map_metadata -1 -movflags +faststart",
+      "ssimAllVsMaster": 0.967403,
+      "psnrAvgDbVsMaster": 36.98015
     }
   ]
 }

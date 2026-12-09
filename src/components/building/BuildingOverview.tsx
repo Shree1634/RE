@@ -10,9 +10,15 @@ import {
 } from 'react';
 import {
   BUILDING_IMMERSIVE_STAGE_SIZES,
+  BUILDING_PORTRAIT_IMMERSIVE_STAGE_SIZES,
   STANDARD_STAGE_SIZES,
 } from '../../app/presentation-mode.ts';
-import type { Building, BuildingStage, PresentationMode } from '../../types/property.ts';
+import type {
+  Building,
+  BuildingStage,
+  ImageAsset,
+  PresentationMode,
+} from '../../types/property.ts';
 import type { HotspotItem } from '../hotspots/ImageHotspotOverlay.tsx';
 import { InteractiveHotspotStage } from '../hotspots/InteractiveHotspotStage.tsx';
 import layoutStyles from '../layout/ExplorerLayout.module.css';
@@ -36,28 +42,37 @@ type VideoWithFrameCallback = HTMLVideoElement & {
   cancelVideoFrameCallback?: (handle: number) => void;
 };
 
-function readPrefersReducedMotion(): boolean {
+type ResolvedVideoVariant = {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  poster: ImageAsset;
+  isPortrait: boolean;
+};
+
+const PORTRAIT_MOBILE_MEDIA_QUERY = '(max-width: 959px) and (orientation: portrait)';
+
+function readMediaQuery(query: string): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false;
   }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return window.matchMedia(query).matches;
 }
 
-function usePrefersReducedMotion(): boolean {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(
-    readPrefersReducedMotion,
-  );
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState<boolean>(() => readMediaQuery(query));
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return;
     }
 
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setPrefersReducedMotion(mediaQuery.matches);
+    const mediaQuery = window.matchMedia(query);
+    setMatches(mediaQuery.matches);
 
     const handleChange = (event: MediaQueryListEvent) => {
-      setPrefersReducedMotion(event.matches);
+      setMatches(event.matches);
     };
 
     if (typeof mediaQuery.addEventListener === 'function') {
@@ -67,9 +82,9 @@ function usePrefersReducedMotion(): boolean {
 
     mediaQuery.addListener(handleChange);
     return () => mediaQuery.removeListener(handleChange);
-  }, []);
+  }, [query]);
 
-  return prefersReducedMotion;
+  return matches;
 }
 
 export function BuildingOverview({
@@ -85,7 +100,8 @@ export function BuildingOverview({
   onSelectFloor,
 }: BuildingOverviewProps) {
   const isImmersive = presentationMode === 'immersive';
-  const prefersReducedMotion = usePrefersReducedMotion();
+  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const isPortraitViewport = useMediaQuery(PORTRAIT_MOBILE_MEDIA_QUERY);
 
   const [uncontrolledStage, setUncontrolledStage] = useState<BuildingStage>('entrance');
   const [uncontrolledFailedVideoSrc, setUncontrolledFailedVideoSrc] = useState<
@@ -137,16 +153,61 @@ export function BuildingOverview({
   const [canPreloadAerial, setCanPreloadAerial] = useState(false);
   const [slowLoadNotice, setSlowLoadNotice] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
+  const [lockedVideoVariant, setLockedVideoVariant] =
+    useState<ResolvedVideoVariant | null>(null);
+  const [endingVideoVariant, setEndingVideoVariant] =
+    useState<ResolvedVideoVariant | null>(null);
 
   const drawerId = useId();
   const drawerTitleId = useId();
 
   const introVideo = building.introVideo;
-  const hasIntroVideoSrc = Boolean(introVideo && introVideo.src.trim().length > 0);
-  const entranceAsset =
-    introVideo?.poster ?? building.entranceAsset ?? building.overviewAsset;
+  const preferredVideoVariant = useMemo<ResolvedVideoVariant | null>(() => {
+    if (!introVideo) {
+      return null;
+    }
+    if (isPortraitViewport && introVideo.mobileVariant?.src.trim().length) {
+      return {
+        src: introVideo.mobileVariant.src,
+        alt: introVideo.mobileVariant.alt,
+        width: introVideo.mobileVariant.width,
+        height: introVideo.mobileVariant.height,
+        poster: introVideo.mobileVariant.poster,
+        isPortrait: true,
+      };
+    }
+    if (introVideo.src.trim().length === 0) {
+      return null;
+    }
+    return {
+      src: introVideo.src,
+      alt: introVideo.alt,
+      width: introVideo.width ?? building.overviewAsset.width,
+      height: introVideo.height ?? building.overviewAsset.height,
+      poster: introVideo.poster ?? building.entranceAsset ?? building.overviewAsset,
+      isPortrait: false,
+    };
+  }, [introVideo, isPortraitViewport, building.overviewAsset, building.entranceAsset]);
+
+  const activeStageVideoVariant =
+    activeStage === 'video'
+      ? (lockedVideoVariant ?? preferredVideoVariant)
+      : activeStage === 'selector'
+        ? endingVideoVariant
+        : null;
+  const activeVideoSrc = activeStageVideoVariant?.src ?? '';
+  const hasIntroVideoSrc = Boolean(
+    preferredVideoVariant && preferredVideoVariant.src.trim().length > 0,
+  );
+  const shouldMountVideoElement = Boolean(
+    activeStageVideoVariant &&
+      activeVideoSrc.trim().length > 0 &&
+      (activeStage === 'video' || endingVideoVariant !== null),
+  );
   const isVideoFailedForCurrentClip = Boolean(
-    introVideo?.src && activeFailedVideoSrc === introVideo.src,
+    activeFailedVideoSrc &&
+      (activeFailedVideoSrc === preferredVideoVariant?.src ||
+        activeFailedVideoSrc === activeVideoSrc),
   );
 
   // Sync stage UI resets when leaving selector/video or switching mode.
@@ -160,10 +221,12 @@ export function BuildingOverview({
     if (activeStage !== 'selector') {
       setActiveFloorId(null);
       setDrawerOpen(false);
+      setEndingVideoVariant(null);
     }
     if (activeStage !== 'video') {
       authorizedPlaybackIdRef.current = null;
       activePlaybackIdRef.current = null;
+      setLockedVideoVariant(null);
       setVideoFrameReady(false);
       setCanPreloadAerial(false);
       setSlowLoadNotice(false);
@@ -171,20 +234,38 @@ export function BuildingOverview({
     }
   }, [activeStage]);
 
+  // Clear final-frame dissolve automatically after fade completes or if viewport rotates.
+  useEffect(() => {
+    if (!endingVideoVariant) {
+      return;
+    }
+    const clearTimer = window.setTimeout(() => {
+      setEndingVideoVariant(null);
+    }, 220);
+    return () => window.clearTimeout(clearTimer);
+  }, [endingVideoVariant]);
+
+  useEffect(() => {
+    if (endingVideoVariant && endingVideoVariant.isPortrait !== isPortraitViewport) {
+      setEndingVideoVariant(null);
+    }
+  }, [endingVideoVariant, isPortraitViewport]);
+
   // If prefers-reduced-motion flips ON mid-playback, pause/exit active Stage 2 cleanly.
   useEffect(() => {
     const wasReduced = prevReducedMotionRef.current;
     prevReducedMotionRef.current = prefersReducedMotion;
-    if (!wasReduced && prefersReducedMotion && activeStage === 'video') {
+    if (!wasReduced && prefersReducedMotion && (activeStage === 'video' || endingVideoVariant)) {
       if (activePlaybackIdRef.current !== null) {
         settledPlaybackIdRef.current = activePlaybackIdRef.current;
       }
       authorizedPlaybackIdRef.current = null;
+      setEndingVideoVariant(null);
       pendingFocusTargetRef.current = 'heading';
       setStage('selector');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prefersReducedMotion, activeStage]);
+  }, [prefersReducedMotion, activeStage, endingVideoVariant]);
 
   // Initial level-transition focus when returning to Building view.
   useEffect(() => {
@@ -232,6 +313,7 @@ export function BuildingOverview({
   const transitionToSelector = (
     markVideoFailed: boolean,
     preserveHeaderFocus = false,
+    endingVariant: ResolvedVideoVariant | null = null,
   ) => {
     const currentSession = activePlaybackIdRef.current;
     if (currentSession !== null) {
@@ -240,9 +322,13 @@ export function BuildingOverview({
     authorizedPlaybackIdRef.current = null;
     activePlaybackIdRef.current = null;
 
-    if (markVideoFailed && introVideo?.src) {
-      setFailedVideo(introVideo.src);
+    if (markVideoFailed) {
+      const failedSrc = activeVideoSrc || preferredVideoVariant?.src || introVideo?.src;
+      if (failedSrc) {
+        setFailedVideo(failedSrc);
+      }
     }
+    setEndingVideoVariant(endingVariant);
     queueFocusTransition(preserveHeaderFocus);
     if (stageRef.current !== 'selector') {
       setStage('selector');
@@ -251,7 +337,7 @@ export function BuildingOverview({
 
   // Start linear muted video playback ONLY when authorized by an explicit user gesture.
   useLayoutEffect(() => {
-    if (activeStage !== 'video' || !introVideo?.src) {
+    if (activeStage !== 'video' || !activeVideoSrc) {
       return;
     }
 
@@ -260,6 +346,7 @@ export function BuildingOverview({
       // Defensive guard: returning to or arriving at 'video' without an explicit gesture reverts cleanly to static Entrance.
       authorizedPlaybackIdRef.current = null;
       activePlaybackIdRef.current = null;
+      setLockedVideoVariant(null);
       pendingFocusTargetRef.current = 'heading';
       setStage('entrance');
       return;
@@ -322,13 +409,13 @@ export function BuildingOverview({
         video.pause();
       }
     };
-    // Deliberately excludes `stage` setter wrappers / `presentationMode` so toggling view mode never restarts video.
+    // Deliberately excludes `stage` setter wrappers / `presentationMode` / live viewport so toggling mode or resizing never restarts video.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeStage, playbackSessionId, introVideo?.src]);
+  }, [activeStage, playbackSessionId, activeVideoSrc]);
 
   // Release hardware video decoder buffers whenever <video> unmounts cleanly.
   useEffect(() => {
-    if (activeStage !== 'video') {
+    if (!shouldMountVideoElement) {
       return;
     }
 
@@ -346,7 +433,7 @@ export function BuildingOverview({
         video.load();
       }
     };
-  }, [activeStage, introVideo?.src]);
+  }, [shouldMountVideoElement, activeVideoSrc]);
 
   // Show a non-blocking buffering indicator if first frame takes > 1100 ms.
   useEffect(() => {
@@ -421,13 +508,46 @@ export function BuildingOverview({
     [building.floors, activeFloorId],
   );
 
+  const usePortraitStage =
+    activeStage === 'video' && lockedVideoVariant
+      ? lockedVideoVariant.isPortrait
+      : endingVideoVariant
+        ? endingVideoVariant.isPortrait
+        : isPortraitViewport;
+
+  const portraitEntranceAsset =
+    introVideo?.mobileVariant?.poster ?? building.mobileEntranceAsset;
+  const entranceAsset =
+    usePortraitStage && portraitEntranceAsset
+      ? portraitEntranceAsset
+      : (introVideo?.poster ?? building.entranceAsset ?? building.overviewAsset);
+
+  const overviewAsset =
+    usePortraitStage && building.mobileOverviewAsset
+      ? building.mobileOverviewAsset
+      : building.overviewAsset;
+
+  const shouldUseOverviewAsset =
+    activeStage === 'selector' || (activeStage === 'video' && canPreloadAerial);
+  const staticStageAsset = shouldUseOverviewAsset ? overviewAsset : entranceAsset;
+  const isUsingPortraitOverview = Boolean(
+    shouldUseOverviewAsset &&
+      building.mobileOverviewAsset &&
+      staticStageAsset.id === building.mobileOverviewAsset.id,
+  );
+  const isPortraitStageBox = staticStageAsset.height > staticStageAsset.width;
+
   const floorHotspotItems: HotspotItem[] = useMemo(() => {
     if (activeStage !== 'selector') {
       return [];
     }
 
     return floorsTopDown.flatMap((floor) => {
-      if (!floor.hotspot) {
+      const hotspot =
+        isUsingPortraitOverview && floor.portraitHotspot
+          ? floor.portraitHotspot
+          : floor.hotspot;
+      if (!hotspot) {
         return [];
       }
       const unitText =
@@ -437,27 +557,30 @@ export function BuildingOverview({
       return [
         {
           id: floor.id,
-          hotspot: floor.hotspot,
+          hotspot,
           subtitle: unitText,
         },
       ];
     });
-  }, [floorsTopDown, activeStage]);
+  }, [floorsTopDown, activeStage, isUsingPortraitOverview]);
 
   const handleFloorSelect = (floorId: string) => {
     setSelectedFloorId(floorId);
     setDrawerOpen(false);
+    setEndingVideoVariant(null);
     onSelectFloor(floorId);
   };
 
   const startExplicitVideoPlayback = (activatedByKeyboard: boolean) => {
-    if (!hasIntroVideoSrc || stageRef.current === 'video') {
+    if (!hasIntroVideoSrc || !preferredVideoVariant || stageRef.current === 'video') {
       return;
     }
     const nextId = nextPlaybackIdRef.current + 1;
     nextPlaybackIdRef.current = nextId;
     authorizedPlaybackIdRef.current = nextId;
     settledPlaybackIdRef.current = null;
+    setEndingVideoVariant(null);
+    setLockedVideoVariant(preferredVideoVariant);
     setFailedVideo(null);
     setDrawerOpen(false);
     setActiveFloorId(null);
@@ -505,6 +628,8 @@ export function BuildingOverview({
     }
     authorizedPlaybackIdRef.current = null;
     activePlaybackIdRef.current = null;
+    setLockedVideoVariant(null);
+    setEndingVideoVariant(null);
     setDrawerOpen(false);
     setActiveFloorId(null);
     pendingFocusTargetRef.current = 'heading';
@@ -561,7 +686,8 @@ export function BuildingOverview({
     if (video && video.duration === 0 && video.readyState === 0) {
       return;
     }
-    transitionToSelector(false, true);
+    const holdVariant = !prefersReducedMotion ? activeStageVideoVariant : null;
+    transitionToSelector(false, true, holdVariant);
   };
 
   const handleVideoPlaybackError = () => {
@@ -578,31 +704,38 @@ export function BuildingOverview({
     transitionToSelector(true, true);
   };
 
-  const shouldUseOverviewAsset =
-    activeStage === 'selector' || (activeStage === 'video' && canPreloadAerial);
-  const staticStageAsset = shouldUseOverviewAsset ? building.overviewAsset : entranceAsset;
-
   const stageSizes = isImmersive
-    ? BUILDING_IMMERSIVE_STAGE_SIZES
+    ? isPortraitStageBox
+      ? BUILDING_PORTRAIT_IMMERSIVE_STAGE_SIZES
+      : BUILDING_IMMERSIVE_STAGE_SIZES
     : STANDARD_STAGE_SIZES;
 
   const rootStyle = {
     '--stage-aspect-ratio': `${staticStageAsset.width} / ${staticStageAsset.height}`,
   } as CSSProperties;
 
+  const isEndingDissolve =
+    activeStage === 'selector' && endingVideoVariant !== null;
+
+  const videoVisibilityClass = isEndingDissolve
+    ? styles.introVideoExiting
+    : videoFrameReady
+      ? styles.introVideoVisible
+      : styles.introVideoHidden;
+
   const videoStageLayer =
-    activeStage === 'video' && introVideo && hasIntroVideoSrc ? (
+    shouldMountVideoElement && activeStageVideoVariant ? (
       <div
         className={styles.stageVideoFrame}
-        role="img"
-        aria-label={introVideo.alt}
+        role={activeStage === 'video' ? 'img' : undefined}
+        aria-label={activeStage === 'video' ? activeStageVideoVariant.alt : undefined}
+        aria-hidden={activeStage !== 'video'}
       >
         <video
+          key={activeVideoSrc}
           ref={videoRef}
-          className={`${styles.introVideo} ${
-            videoFrameReady ? styles.introVideoVisible : styles.introVideoHidden
-          }`}
-          src={introVideo.src}
+          className={`${styles.introVideo} ${videoVisibilityClass}`}
+          src={activeVideoSrc}
           muted
           playsInline
           preload="auto"
@@ -612,6 +745,11 @@ export function BuildingOverview({
           onWaiting={() => setIsBuffering(true)}
           onCanPlay={() => setIsBuffering(false)}
           onEnded={handleVideoEnded}
+          onTransitionEnd={(event) => {
+            if (isEndingDissolve && event.propertyName === 'opacity') {
+              setEndingVideoVariant(null);
+            }
+          }}
           onError={handleVideoPlaybackError}
         />
       </div>
@@ -654,10 +792,16 @@ export function BuildingOverview({
       ? 'Play Entrance Video'
       : 'Tap to Explore';
 
+  const sectionClassName = isImmersive
+    ? `${styles.pageRoot} ${isPortraitStageBox ? styles.pageRootPortrait : ''}`
+    : `${styles.standardPageRoot} ${
+        isPortraitStageBox ? styles.standardPageRootPortrait : ''
+      }`;
+
   return (
     <section
       ref={sectionRef}
-      className={isImmersive ? styles.pageRoot : styles.standardPageRoot}
+      className={sectionClassName}
       style={rootStyle}
       aria-label={
         activeStage === 'selector'

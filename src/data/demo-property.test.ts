@@ -44,23 +44,37 @@ function assertValidImageAsset(asset: ImageAsset) {
 }
 
 describe('demo-property & asset manifest integrity', () => {
-  it('verifies all 6 supplied 2752x1536 renders and derivatives exist without raw PNGs in public/', () => {
+  it('verifies supplied 2752x1536 and 1080x1920 mobile assets and derivatives exist without raw PNGs in public/', () => {
     const publicKeys = Object.keys(PUBLIC_ASSETS);
     expect(publicKeys.some((key) => key.endsWith('.png'))).toBe(false);
-    expect(assetManifest.assets).toHaveLength(6);
+    expect(assetManifest.assets).toHaveLength(8);
+
+    const landscapeAssets = assetManifest.assets.filter(
+      (entry) => entry.originalWidth === 2752,
+    );
+    const portraitAssets = assetManifest.assets.filter(
+      (entry) => entry.originalWidth === 1080,
+    );
+    expect(landscapeAssets).toHaveLength(6);
+    expect(portraitAssets).toHaveLength(2);
 
     for (const entry of assetManifest.assets) {
-      expect(entry.originalWidth).toBe(2752);
-      expect(entry.originalHeight).toBe(1536);
-      expect(entry.aspectRatio).toBe('43:24');
+      const isPortrait = entry.originalWidth === 1080;
+      const expectedW = isPortrait ? 1080 : 2752;
+      const expectedH = isPortrait ? 1920 : 1536;
+      const expectedRatio = isPortrait ? '9:16' : '43:24';
+
+      expect(entry.originalWidth).toBe(expectedW);
+      expect(entry.originalHeight).toBe(expectedH);
+      expect(entry.aspectRatio).toBe(expectedRatio);
       expect(entry.cropPreserved).toBe(true);
       expect(entry.approvalStatus).toBe('illustrative-concept');
-      expect(entry.svgViewBox).toBe('0 0 2752 1536');
+      expect(entry.svgViewBox).toBe(`0 0 ${expectedW} ${expectedH}`);
 
       for (const derivative of entry.derivatives) {
-        expect(derivative.aspectRatio).toBe('43:24');
+        expect(derivative.aspectRatio).toBe(expectedRatio);
         expect(
-          Math.abs(derivative.width / derivative.height - 2752 / 1536),
+          Math.abs(derivative.width / derivative.height - expectedW / expectedH),
         ).toBeLessThan(0.001);
         expect(
           Object.prototype.hasOwnProperty.call(
@@ -82,7 +96,17 @@ describe('demo-property & asset manifest integrity', () => {
     if (DEMO_BUILDING.entranceAsset) {
       assertValidImageAsset(DEMO_BUILDING.entranceAsset);
     }
+    if (DEMO_BUILDING.mobileEntranceAsset) {
+      expect(DEMO_BUILDING.mobileEntranceAsset.width).toBe(1080);
+      expect(DEMO_BUILDING.mobileEntranceAsset.height).toBe(1920);
+      assertValidImageAsset(DEMO_BUILDING.mobileEntranceAsset);
+    }
     assertValidImageAsset(DEMO_BUILDING.overviewAsset);
+    if (DEMO_BUILDING.mobileOverviewAsset) {
+      expect(DEMO_BUILDING.mobileOverviewAsset.width).toBe(1080);
+      expect(DEMO_BUILDING.mobileOverviewAsset.height).toBe(1920);
+      assertValidImageAsset(DEMO_BUILDING.mobileOverviewAsset);
+    }
     if (DEMO_BUILDING.introVideo) {
       expect(DEMO_BUILDING.introVideo.mutedByDefault).toBe(true);
       expect(DEMO_BUILDING.introVideo.src).toBe('/assets/video/aurelia-residence-intro.mp4');
@@ -93,6 +117,17 @@ describe('demo-property & asset manifest integrity', () => {
         PUBLIC_ASSETS['/public/assets/video/aurelia-residence-intro-1080p-gop4.mp4'],
       ).toBeUndefined();
       assertValidImageAsset(DEMO_BUILDING.introVideo.poster);
+
+      const mobileClip = DEMO_BUILDING.introVideo.mobileVariant;
+      expect(mobileClip).toBeDefined();
+      expect(mobileClip!.src).toBe('/assets/video/aurelia-residence-intro-mobile.mp4');
+      expect(mobileClip!.width).toBe(1080);
+      expect(mobileClip!.height).toBe(1920);
+      expect(PUBLIC_ASSETS[`/public${mobileClip!.src}`]).toBeDefined();
+      expect(
+        PUBLIC_ASSETS['/public/assets/video/aurelia-residence-intro-mobile.mp4.mp4'],
+      ).toBeUndefined();
+      assertValidImageAsset(mobileClip!.poster);
     }
   });
 
@@ -204,6 +239,38 @@ describe('demo-property & asset manifest integrity', () => {
             DEMO_BUILDING.floors[j].hotspot!,
           ),
           `${DEMO_BUILDING.floors[i].id} overlaps ${DEMO_BUILDING.floors[j].id}`,
+        ).toBe(false);
+      }
+    }
+
+    // M6.5 9:16 portrait building facade hotspots: all 5 within 1080x1920 viewBox, non-overlapping, Floor 01 has 2 separated wings.
+    const portraitViewBox = DEMO_BUILDING.mobileOverviewAsset!.svgViewBox;
+    expect(portraitViewBox.value).toBe('0 0 1080 1920');
+    expect(floor1.portraitHotspot?.polygons).toHaveLength(2);
+    expect(
+      doPolygonsOverlap(
+        floor1.portraitHotspot!.polygons![0],
+        floor1.portraitHotspot!.polygons![1],
+      ),
+    ).toBe(false);
+    expect(floor1.portraitHotspot?.isSampleGeometry).toBe(false);
+
+    for (const floor of DEMO_BUILDING.floors) {
+      expect(floor.portraitHotspot).toBeDefined();
+      expect(floor.portraitHotspot!.isSampleGeometry).toBe(false);
+      expect(
+        isHotspotObjectWithinViewBox(floor.portraitHotspot!, portraitViewBox),
+      ).toBe(true);
+    }
+
+    for (let i = 0; i < DEMO_BUILDING.floors.length; i += 1) {
+      for (let j = i + 1; j < DEMO_BUILDING.floors.length; j += 1) {
+        expect(
+          doHotspotsOverlap(
+            DEMO_BUILDING.floors[i].portraitHotspot!,
+            DEMO_BUILDING.floors[j].portraitHotspot!,
+          ),
+          `${DEMO_BUILDING.floors[i].id} portrait overlaps ${DEMO_BUILDING.floors[j].id}`,
         ).toBe(false);
       }
     }

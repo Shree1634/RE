@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BuildingOverview } from '../components/building/BuildingOverview.tsx';
@@ -11,22 +11,81 @@ function finishVisibleImageLoads() {
   }
 }
 
-function mockMatchMedia(prefersReducedMotion: boolean) {
+function createMatchMediaController(
+  prefersReducedMotion: boolean,
+  portraitMobile = false,
+) {
+  let reduced = prefersReducedMotion;
+  let portrait = portraitMobile;
+  const listeners = new Map<string, Set<(event: MediaQueryListEvent) => void>>();
+
+  const getMatches = (query: string) => {
+    if (query.includes('prefers-reduced-motion')) {
+      return reduced;
+    }
+    if (query.includes('orientation: portrait')) {
+      return portrait;
+    }
+    return false;
+  };
+
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     configurable: true,
     value: vi.fn().mockImplementation((query: string) => ({
-      matches:
-        prefersReducedMotion && query.includes('prefers-reduced-motion'),
+      get matches() {
+        return getMatches(query);
+      },
       media: query,
       onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
+      addEventListener: vi.fn(
+        (eventName: string, fn: (event: MediaQueryListEvent) => void) => {
+          if (eventName === 'change') {
+            const set = listeners.get(query) ?? new Set();
+            set.add(fn);
+            listeners.set(query, set);
+          }
+        },
+      ),
+      removeEventListener: vi.fn(
+        (eventName: string, fn: (event: MediaQueryListEvent) => void) => {
+          if (eventName === 'change') {
+            listeners.get(query)?.delete(fn);
+          }
+        },
+      ),
       addListener: vi.fn(),
       removeListener: vi.fn(),
       dispatchEvent: vi.fn(),
     })),
   });
+
+  return {
+    setPortraitMobile(next: boolean) {
+      portrait = next;
+      for (const [query, fns] of listeners.entries()) {
+        if (query.includes('orientation: portrait')) {
+          for (const fn of fns) {
+            fn({ matches: next, media: query } as MediaQueryListEvent);
+          }
+        }
+      }
+    },
+    setReducedMotion(next: boolean) {
+      reduced = next;
+      for (const [query, fns] of listeners.entries()) {
+        if (query.includes('prefers-reduced-motion')) {
+          for (const fn of fns) {
+            fn({ matches: next, media: query } as MediaQueryListEvent);
+          }
+        }
+      }
+    },
+  };
+}
+
+function mockMatchMedia(prefersReducedMotion: boolean, portraitMobile = false) {
+  return createMatchMediaController(prefersReducedMotion, portraitMobile);
 }
 
 describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & navigation sync', () => {
@@ -97,14 +156,19 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
     fireEvent.ended(video!);
     expect(container.querySelector('video')).not.toBeNull();
 
-    // Genuine video completion -> transitions into Stage 3 Interactive Aerial Selector & releases video
+    // Genuine video completion -> transitions into Stage 3 Interactive Aerial Selector immediately while dissolving final video frame, then releases decoder
     Object.defineProperty(video!, 'duration', { configurable: true, value: 7.833 });
     Object.defineProperty(video!, 'readyState', { configurable: true, value: 4 });
     fireEvent.ended(video!);
-    expect(container.querySelector('video')).toBeNull();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
     ).toBeInTheDocument();
+    const exitingVideo = container.querySelector('video');
+    expect(exitingVideo).not.toBeNull();
+    expect(exitingVideo!.className).toContain('introVideoExiting');
+    await waitFor(() => {
+      expect(container.querySelector('video')).toBeNull();
+    });
 
     // Open collapsible Browse Floors tray -> lists all 5 Option-A floors -> Escape restores trigger focus
     const browseTrigger = screen.getByRole('button', {
@@ -832,5 +896,108 @@ describe('App M6.4 tap-triggered entrance, 5-floor exploration, SVG hotspots & n
     expect(
       screen.getByRole('navigation', { name: 'Exploration path' }),
     ).toBeInTheDocument();
+  });
+
+  it('selects dedicated 9:16 portrait video and portrait floor hotspots on mobile portrait without pre-tap download or mid-playback restart', async () => {
+    const user = userEvent.setup();
+    const media = mockMatchMedia(false, true);
+    const { container } = render(<App />);
+
+    // Stage 1: portrait entrance image (1080/1920), zero <video>
+    expect(container.querySelector('video')).toBeNull();
+    const entranceSection = screen.getByRole('region', {
+      name: /Aurelia Residence entrance experience/i,
+    });
+    expect(entranceSection).toHaveStyle('--stage-aspect-ratio: 1080 / 1920');
+
+    // Explicit Tap to Explore selects portrait mobile video only
+    await user.click(screen.getByRole('button', { name: /Tap to Explore/i }));
+    const mobileVideo = container.querySelector('video') as HTMLVideoElement | null;
+    expect(mobileVideo).not.toBeNull();
+    expect(mobileVideo).toHaveAttribute(
+      'src',
+      '/assets/video/aurelia-residence-intro-mobile.mp4',
+    );
+    expect(mobileVideo!.getAttribute('src')).not.toBe(
+      '/assets/video/aurelia-residence-intro.mp4',
+    );
+
+    // Viewport orientation flip mid-playback must NOT restart or swap active video source
+    act(() => {
+      media.setPortraitMobile(false);
+    });
+    const stillPlayingVideo = container.querySelector('video') as HTMLVideoElement | null;
+    expect(stillPlayingVideo).toBe(mobileVideo);
+    expect(stillPlayingVideo).toHaveAttribute(
+      'src',
+      '/assets/video/aurelia-residence-intro-mobile.mp4',
+    );
+
+    // Flip back to portrait and complete playback -> Stage 3 portrait selector appears immediately with 1080x1920 SVG viewBox
+    act(() => {
+      media.setPortraitMobile(true);
+    });
+    Object.defineProperty(mobileVideo!, 'duration', { configurable: true, value: 5.958 });
+    Object.defineProperty(mobileVideo!, 'readyState', { configurable: true, value: 4 });
+    fireEvent.ended(mobileVideo!);
+    finishVisibleImageLoads();
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
+    ).toBeInTheDocument();
+    const selectorSection = screen.getByRole('region', {
+      name: /Aurelia Residence aerial floor selector/i,
+    });
+    expect(selectorSection).toHaveStyle('--stage-aspect-ratio: 1080 / 1920');
+
+    const buildingHotspots = screen.getByRole('group', {
+      name: /Aurelia Residence five-floor selection hotspots/i,
+    });
+    const portraitSvg = buildingHotspots.closest('svg');
+    expect(portraitSvg).toHaveAttribute('viewBox', '0 0 1080 1920');
+    expect(
+      within(buildingHotspots).getAllByRole('button'),
+    ).toHaveLength(5);
+
+    // Final video frame holds briefly over Stage 3 and then unmounts cleanly
+    await waitFor(() => {
+      expect(container.querySelector('video')).toBeNull();
+    });
+
+    // Click portrait Floor 01 hotspot -> Floor 01 -> Back returns directly to portrait Stage 3 without video
+    await user.click(
+      within(buildingHotspots).getByRole('button', { name: /Floor 01/i }),
+    );
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: /Level 01 — Atrium Wing Residential Plate/i,
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Back to Building/i }));
+    expect(container.querySelector('video')).toBeNull();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Select a Floor' }),
+    ).toBeInTheDocument();
+  });
+
+  it('respects reduced motion on mobile portrait and plays mobile video only via explicit action', async () => {
+    const user = userEvent.setup();
+    mockMatchMedia(true, true);
+    const { container } = render(<App />);
+
+    expect(container.querySelector('video')).toBeNull();
+    expect(
+      screen.getByText(/Reduced motion active — static entrance/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Play Entrance Video/i }));
+    const optInMobileVideo = container.querySelector('video') as HTMLVideoElement | null;
+    expect(optInMobileVideo).not.toBeNull();
+    expect(optInMobileVideo).toHaveAttribute(
+      'src',
+      '/assets/video/aurelia-residence-intro-mobile.mp4',
+    );
   });
 });

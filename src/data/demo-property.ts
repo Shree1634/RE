@@ -20,6 +20,8 @@ const STAGE_SIZES =
   '(min-width: 1360px) 910px, (min-width: 960px) calc(72vw - 72px), calc(100vw - 32px)';
 const BUILDING_STAGE_SIZES =
   '(min-aspect-ratio: 43/24) calc(100svh * 2752 / 1536), 100vw';
+const BUILDING_PORTRAIT_STAGE_SIZES =
+  '(max-aspect-ratio: 9/16) 100vw, calc(100svh * 9 / 16)';
 
 type RuntimeAssetEntry = (typeof runtimeAssets)[number];
 
@@ -110,6 +112,16 @@ const ENTRANCE_ASSET = buildImageAssetFromManifest(
   },
 );
 
+const ENTRANCE_MOBILE_ASSET = buildImageAssetFromManifest(
+  'asset-building-intro-poster-mobile',
+  {
+    alt: 'Aurelia Residence portrait mobile gated driveway and entrance approach',
+    sizes: BUILDING_PORTRAIT_STAGE_SIZES,
+    caption:
+      'Illustrative portrait 9:16 entrance view matched to the mobile entrance video opening frame.',
+  },
+);
+
 const BUILDING_OVERVIEW_ASSET = buildImageAssetFromManifest(
   'asset-building-demo-overview',
   {
@@ -117,6 +129,16 @@ const BUILDING_OVERVIEW_ASSET = buildImageAssetFromManifest(
     sizes: BUILDING_STAGE_SIZES,
     caption:
       'Illustrative AI concept aerial massing — not a surveyed site plan or final architectural model.',
+  },
+);
+
+const BUILDING_OVERVIEW_MOBILE_ASSET = buildImageAssetFromManifest(
+  'asset-building-demo-overview-mobile',
+  {
+    alt: 'Aurelia Residence portrait mobile three-quarter aerial building view',
+    sizes: BUILDING_PORTRAIT_STAGE_SIZES,
+    caption:
+      'Illustrative portrait 9:16 aerial building overview matched to the mobile video ending frame.',
   },
 );
 
@@ -363,6 +385,7 @@ function instantiateFloorFromTemplate(params: {
   shortLabel: string;
   templateId: string;
   hotspot?: Hotspot;
+  portraitHotspot?: Hotspot;
 }): Floor {
   const template = FLOOR_PLAN_TEMPLATES[params.templateId];
   if (!template) {
@@ -415,6 +438,7 @@ function instantiateFloorFromTemplate(params: {
     planTemplateId: template.id,
     overviewAsset: template.overviewAsset,
     hotspot: params.hotspot,
+    portraitHotspot: params.portraitHotspot,
     apartments,
   };
 }
@@ -430,7 +454,9 @@ export const DEMO_BUILDING: Building = {
     'Fictional demo concept only. Supplied concept imagery, unit labels, and shared floor-plate templates are illustrative — no real property dimensions, floor-specific CAD plans, or availability are represented.',
   heroAsset: HERO_ASSET,
   entranceAsset: ENTRANCE_ASSET,
+  mobileEntranceAsset: ENTRANCE_MOBILE_ASSET,
   overviewAsset: BUILDING_OVERVIEW_ASSET,
+  mobileOverviewAsset: BUILDING_OVERVIEW_MOBILE_ASSET,
   introVideo: {
     id: 'asset-building-intro-clip',
     src: '/assets/video/aurelia-residence-intro.mp4',
@@ -439,6 +465,14 @@ export const DEMO_BUILDING: Building = {
     height: 720,
     poster: ENTRANCE_ASSET,
     alt: 'Cinematic architectural approach ascending from the gated entrance to the Aurelia Residence aerial view',
+    mobileVariant: {
+      src: '/assets/video/aurelia-residence-intro-mobile.mp4',
+      mimeType: 'video/mp4',
+      width: 1080,
+      height: 1920,
+      poster: ENTRANCE_MOBILE_ASSET,
+      alt: 'Portrait 9:16 cinematic architectural approach ascending from the gated entrance to the Aurelia Residence aerial view',
+    },
     isPlaceholder: false,
     mutedByDefault: true,
   },
@@ -498,6 +532,48 @@ export const DEMO_BUILDING: Building = {
           ],
         ],
       },
+      portraitHotspot: {
+        id: 'hotspot-floor-01-portrait',
+        label: 'Floor 01',
+        isSampleGeometry: false,
+        labelAnchor: { x: 641, y: 1242 },
+        points: [
+          { x: 457, y: 1166 },
+          { x: 809, y: 1228 },
+          { x: 898, y: 1191 },
+          { x: 990, y: 1139 },
+          { x: 1065, y: 1116 },
+          { x: 1080, y: 1102 },
+          { x: 1080, y: 1184 },
+          { x: 1063, y: 1203 },
+          { x: 986, y: 1228 },
+          { x: 896, y: 1284 },
+          { x: 808, y: 1321 },
+          { x: 457, y: 1257 },
+        ],
+        polygons: [
+          [
+            { x: 0, y: 1031 },
+            { x: 232, y: 1080 },
+            { x: 233, y: 1156 },
+            { x: 0, y: 1103 },
+          ],
+          [
+            { x: 457, y: 1166 },
+            { x: 809, y: 1228 },
+            { x: 898, y: 1191 },
+            { x: 990, y: 1139 },
+            { x: 1065, y: 1116 },
+            { x: 1080, y: 1102 },
+            { x: 1080, y: 1184 },
+            { x: 1063, y: 1203 },
+            { x: 986, y: 1228 },
+            { x: 896, y: 1284 },
+            { x: 808, y: 1321 },
+            { x: 457, y: 1257 },
+          ],
+        ],
+      },
     }),
     instantiateFloorFromTemplate({
       floorId: 'floor-02',
@@ -533,6 +609,34 @@ export const DEMO_BUILDING: Building = {
           { x: 975, y: 897 },
           { x: 938, y: 797 },
           { x: 460, y: 697 },
+        ],
+      },
+      portraitHotspot: {
+        id: 'hotspot-floor-02-portrait',
+        label: 'Floor 02',
+        isSampleGeometry: false,
+        labelAnchor: { x: 641, y: 1149 },
+        points: [
+          { x: 0, y: 961 },
+          { x: 234, y: 1006 },
+          { x: 261, y: 1057 },
+          { x: 425, y: 1084 },
+          { x: 456, y: 1073 },
+          { x: 811, y: 1131 },
+          { x: 900, y: 1096 },
+          { x: 993, y: 1051 },
+          { x: 1067, y: 1028 },
+          { x: 1080, y: 1018 },
+          { x: 1080, y: 1100 },
+          { x: 1065, y: 1114 },
+          { x: 990, y: 1137 },
+          { x: 898, y: 1189 },
+          { x: 809, y: 1226 },
+          { x: 455, y: 1163 },
+          { x: 425, y: 1176 },
+          { x: 261, y: 1148 },
+          { x: 235, y: 1078 },
+          { x: 0, y: 1029 },
         ],
       },
     }),
@@ -572,6 +676,34 @@ export const DEMO_BUILDING: Building = {
           { x: 452, y: 597 },
         ],
       },
+      portraitHotspot: {
+        id: 'hotspot-floor-03-portrait',
+        label: 'Floor 03',
+        isSampleGeometry: false,
+        labelAnchor: { x: 641, y: 1055 },
+        points: [
+          { x: 0, y: 890 },
+          { x: 233, y: 931 },
+          { x: 261, y: 964 },
+          { x: 425, y: 990 },
+          { x: 457, y: 981 },
+          { x: 811, y: 1035 },
+          { x: 901, y: 1001 },
+          { x: 998, y: 962 },
+          { x: 1068, y: 941 },
+          { x: 1080, y: 933 },
+          { x: 1080, y: 1016 },
+          { x: 1067, y: 1026 },
+          { x: 993, y: 1049 },
+          { x: 900, y: 1094 },
+          { x: 811, y: 1129 },
+          { x: 456, y: 1071 },
+          { x: 425, y: 1082 },
+          { x: 261, y: 1055 },
+          { x: 234, y: 1004 },
+          { x: 0, y: 959 },
+        ],
+      },
     }),
     instantiateFloorFromTemplate({
       floorId: 'floor-04',
@@ -607,6 +739,34 @@ export const DEMO_BUILDING: Building = {
           { x: 975, y: 630 },
           { x: 935, y: 583 },
           { x: 443, y: 496 },
+        ],
+      },
+      portraitHotspot: {
+        id: 'hotspot-floor-04-portrait',
+        label: 'Floor 04',
+        isSampleGeometry: false,
+        labelAnchor: { x: 641, y: 960 },
+        points: [
+          { x: 0, y: 819 },
+          { x: 231, y: 856 },
+          { x: 261, y: 871 },
+          { x: 425, y: 897 },
+          { x: 457, y: 888 },
+          { x: 813, y: 939 },
+          { x: 903, y: 907 },
+          { x: 1004, y: 873 },
+          { x: 1068, y: 852 },
+          { x: 1080, y: 846 },
+          { x: 1080, y: 931 },
+          { x: 1068, y: 939 },
+          { x: 998, y: 960 },
+          { x: 901, y: 999 },
+          { x: 811, y: 1033 },
+          { x: 457, y: 979 },
+          { x: 425, y: 988 },
+          { x: 261, y: 962 },
+          { x: 233, y: 929 },
+          { x: 0, y: 888 },
         ],
       },
     }),
@@ -653,6 +813,40 @@ export const DEMO_BUILDING: Building = {
           { x: 975, y: 497 },
           { x: 933, y: 476 },
           { x: 435, y: 395 },
+        ],
+      },
+      portraitHotspot: {
+        id: 'hotspot-floor-05-portrait',
+        label: 'Floor 05',
+        isSampleGeometry: false,
+        labelAnchor: { x: 641, y: 866 },
+        points: [
+          { x: 0, y: 745 },
+          { x: 231, y: 782 },
+          { x: 231, y: 743 },
+          { x: 450, y: 776 },
+          { x: 458, y: 771 },
+          { x: 457, y: 805 },
+          { x: 813, y: 837 },
+          { x: 905, y: 808 },
+          { x: 952, y: 794 },
+          { x: 952, y: 761 },
+          { x: 992, y: 766 },
+          { x: 1006, y: 760 },
+          { x: 1005, y: 785 },
+          { x: 1070, y: 764 },
+          { x: 1070, y: 736 },
+          { x: 1080, y: 737 },
+          { x: 1080, y: 844 },
+          { x: 1068, y: 850 },
+          { x: 1004, y: 871 },
+          { x: 903, y: 905 },
+          { x: 813, y: 937 },
+          { x: 457, y: 886 },
+          { x: 425, y: 895 },
+          { x: 261, y: 869 },
+          { x: 231, y: 854 },
+          { x: 0, y: 817 },
         ],
       },
     }),

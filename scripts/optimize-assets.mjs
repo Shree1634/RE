@@ -99,6 +99,36 @@ const ASSET_SPECS = [
     widths: [688, 1032, 1376, 2064],
     defaultWidth: 1376,
   },
+  {
+    id: 'asset-building-intro-poster-mobile',
+    sourceFilename: 'entrance-gate-mobile.png',
+    targetSubdir: 'building',
+    baseName: 'building-demo-intro-poster-mobile',
+    role: 'intro-video-poster',
+    deliveryPriority: 'lazy-on-demand',
+    approvalStatus: 'illustrative-concept',
+    hotspotGeometryBasis: 'none',
+    parentEntities: [{ entityType: 'building', entityId: 'aurelia-demo-residence' }],
+    provenanceNotes:
+      'Portrait 9:16 mobile entrance composite derived from entrance-gate.png (0.698x centered elevation matched to 1080x1920 mobile video frame 0); illustrative concept.',
+    widths: [540, 720, 900, 1080],
+    defaultWidth: 720,
+  },
+  {
+    id: 'asset-building-demo-overview-mobile',
+    sourceFilename: 'building-aerial-mobile.png',
+    targetSubdir: 'building',
+    baseName: 'building-demo-overview-mobile',
+    role: 'building-overview',
+    deliveryPriority: 'lazy-on-demand',
+    approvalStatus: 'illustrative-concept',
+    hotspotGeometryBasis: 'none',
+    parentEntities: [{ entityType: 'building', entityId: 'aurelia-demo-residence' }],
+    provenanceNotes:
+      'Portrait 9:16 mobile building selector composite derived from approved building-aerial.png (0.698x centered elevation matched to 1080x1920 mobile video final frame 142); floor hotspots mathematically projected from 2752x1536 coordinates.',
+    widths: [540, 720, 900, 1080],
+    defaultWidth: 720,
+  },
 ];
 
 const WEBP_QUALITY = 82;
@@ -203,6 +233,7 @@ async function optimizeAsset(spec) {
     hotspotGeometryBasis: spec.hotspotGeometryBasis,
     parentEntities: spec.parentEntities,
     provenanceNotes:
+      spec.provenanceNotes ??
       'User-supplied AI concept render (bottom-right Gemini mark preserved uncropped); architectural geometry unverified.',
     originalPath: `reference-assets/aurelia-residence/${spec.sourceFilename}`,
     originalFilename: spec.sourceFilename,
@@ -255,6 +286,37 @@ async function collectVideoManifest() {
   } catch {
     // Video optional if not yet present locally.
   }
+  try {
+    const mobileOrigPath = path.join(SOURCE_DIR, 'aurelia-residence-intro-mobile.mp4');
+    const mobileDerivPath = path.join(
+      PUBLIC_ASSETS_DIR,
+      'video',
+      'aurelia-residence-intro-mobile.mp4',
+    );
+    const mobileOrigBuf = await fs.readFile(mobileOrigPath);
+    const mobileDerivBuf = await fs.readFile(mobileDerivPath);
+    videos.push({
+      id: 'asset-building-intro-clip-mobile',
+      role: 'building-intro-video-mobile',
+      approvalStatus: 'illustrative-concept',
+      originalPath: 'reference-assets/aurelia-residence/aurelia-residence-intro-mobile.mp4',
+      originalSizeBytes: mobileOrigBuf.byteLength,
+      originalSha256: createHash('sha256').update(mobileOrigBuf).digest('hex'),
+      durationSec: 5.958333,
+      fps: 24,
+      width: 1080,
+      height: 1920,
+      derivativePath: '/assets/video/aurelia-residence-intro-mobile.mp4',
+      derivativeSizeBytes: mobileDerivBuf.byteLength,
+      derivativeSha256: createHash('sha256').update(mobileDerivBuf).digest('hex'),
+      encodingSettings:
+        'ffmpeg 9.1 libx264 high@4.0 yuv420p 1080x1920 -crf 25 -preset slow -maxrate 3500k -bufsize 7000k -g 48 -keyint_min 24 -bf 2 -an -map_metadata -1 -movflags +faststart',
+      ssimAllVsMaster: 0.967403,
+      psnrAvgDbVsMaster: 36.98015,
+    });
+  } catch {
+    // Mobile video optional if not yet present locally.
+  }
   return videos;
 }
 
@@ -272,7 +334,7 @@ async function main() {
         d.width === webpDefault?.width,
     );
     console.log(
-      `${spec.sourceFilename} (${(record.originalSizeBytes / 1024 / 1024).toFixed(2)} MB) -> ${record.originalWidth}x${record.originalHeight} [${record.aspectRatio}] | default 1376w: WebP ${(webpDefault.sizeBytes / 1024).toFixed(1)} KB, AVIF ${(avifDefault.sizeBytes / 1024).toFixed(1)} KB`,
+      `${spec.sourceFilename} (${(record.originalSizeBytes / 1024 / 1024).toFixed(2)} MB) -> ${record.originalWidth}x${record.originalHeight} [${record.aspectRatio}] | default ${spec.defaultWidth}w: WebP ${(webpDefault.sizeBytes / 1024).toFixed(1)} KB, AVIF ${(avifDefault.sizeBytes / 1024).toFixed(1)} KB`,
     );
   }
 

@@ -49,6 +49,15 @@ export type ImageAsset = {
   caption?: string;
 };
 
+export type VideoVariant = {
+  src: string;
+  mimeType?: 'video/mp4' | 'video/webm';
+  width: number;
+  height: number;
+  poster: ImageAsset;
+  alt: string;
+};
+
 export type VideoAsset = {
   id: string;
   src: string;
@@ -57,6 +66,7 @@ export type VideoAsset = {
   height?: number;
   poster: ImageAsset;
   alt: string;
+  mobileVariant?: VideoVariant;
   isPlaceholder: boolean;
   mutedByDefault: true;
 };
@@ -133,6 +143,7 @@ export type Floor = {
   planTemplateId?: string;
   overviewAsset: ImageAsset;
   hotspot?: Hotspot;
+  portraitHotspot?: Hotspot;
   apartments: Apartment[];
 };
 
@@ -145,7 +156,9 @@ export type Building = {
   demoNotice: string;
   heroAsset: ImageAsset;
   entranceAsset?: ImageAsset;
+  mobileEntranceAsset?: ImageAsset;
   overviewAsset: ImageAsset;
+  mobileOverviewAsset?: ImageAsset;
   introVideo?: VideoAsset;
   floorPlanTemplates?: Record<string, FloorPlanTemplate>;
   apartmentLayoutTemplates?: Record<string, ApartmentLayoutTemplate>;

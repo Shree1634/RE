@@ -330,5 +330,109 @@
         "path": "/assets/rooms/apartment-corner-living-01-2064w.avif"
       }
     ]
+  },
+  {
+    "id": "asset-building-intro-poster-mobile",
+    "role": "intro-video-poster",
+    "approvalStatus": "illustrative-concept",
+    "isPlaceholder": false,
+    "isIllustrative": true,
+    "originalWidth": 1080,
+    "originalHeight": 1920,
+    "defaultSrc": "/assets/building/building-demo-intro-poster-mobile-720w.webp",
+    "derivatives": [
+      {
+        "format": "webp",
+        "width": 540,
+        "path": "/assets/building/building-demo-intro-poster-mobile-540w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 540,
+        "path": "/assets/building/building-demo-intro-poster-mobile-540w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 720,
+        "path": "/assets/building/building-demo-intro-poster-mobile-720w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 720,
+        "path": "/assets/building/building-demo-intro-poster-mobile-720w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 900,
+        "path": "/assets/building/building-demo-intro-poster-mobile-900w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 900,
+        "path": "/assets/building/building-demo-intro-poster-mobile-900w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1080,
+        "path": "/assets/building/building-demo-intro-poster-mobile-1080w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1080,
+        "path": "/assets/building/building-demo-intro-poster-mobile-1080w.avif"
+      }
+    ]
+  },
+  {
+    "id": "asset-building-demo-overview-mobile",
+    "role": "building-overview",
+    "approvalStatus": "illustrative-concept",
+    "isPlaceholder": false,
+    "isIllustrative": true,
+    "originalWidth": 1080,
+    "originalHeight": 1920,
+    "defaultSrc": "/assets/building/building-demo-overview-mobile-720w.webp",
+    "derivatives": [
+      {
+        "format": "webp",
+        "width": 540,
+        "path": "/assets/building/building-demo-overview-mobile-540w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 540,
+        "path": "/assets/building/building-demo-overview-mobile-540w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 720,
+        "path": "/assets/building/building-demo-overview-mobile-720w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 720,
+        "path": "/assets/building/building-demo-overview-mobile-720w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 900,
+        "path": "/assets/building/building-demo-overview-mobile-900w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 900,
+        "path": "/assets/building/building-demo-overview-mobile-900w.avif"
+      },
+      {
+        "format": "webp",
+        "width": 1080,
+        "path": "/assets/building/building-demo-overview-mobile-1080w.webp"
+      },
+      {
+        "format": "avif",
+        "width": 1080,
+        "path": "/assets/building/building-demo-overview-mobile-1080w.avif"
+      }
+    ]
   }
 ]
